@@ -17,50 +17,49 @@
   }
   /* Sits on the right so the logo and desktop icons stay clear */
   main {
-    width: 53vw; padding: 2.4vh 2vw;
+    width: 53vw; height: 86vh; padding: 2.6vh 2vw;
     background: rgba(0, 32, 45, .94);
+    display: flex; flex-direction: column;
   }
-  header { display: flex; justify-content: space-between; align-items: center; gap: 2vw; }
-  #today { font-size: 2.2vh; font-weight: 600; }
-  #links { display: flex; flex-wrap: wrap; gap: 1vh; justify-content: flex-end; }
-  #links a {
-    font-size: 1.7vh; font-weight: 600; color: #002f41; background: #d9ac2a;
-    text-decoration: none; padding: .8vh 1.4vh; border-radius: 4px;
+  #today { font-size: 2.2vh; color: #b5cdd6; }
+
+  /* Category buttons */
+  #tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6vw; margin: 1.8vh 0 2.4vh; }
+  #tabs button {
+    font: 600 2vh "Segoe UI", system-ui, sans-serif; color: #f3f6f4; cursor: pointer;
+    background: rgba(255,255,255,.09); border: 0; border-radius: 4px; padding: 1.3vh .4vw;
   }
-  #links a:hover, #links a:focus-visible { background: #f0c654; }
+  #tabs button:hover { background: rgba(255,255,255,.18); }
+  #tabs button[aria-pressed="true"] { background: #d9ac2a; color: #002f41; }
+  button:focus-visible, a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
-  h2 { font-size: 1.95vh; font-weight: 600; color: #e6bd45; margin-bottom: .5vh; }
-  section { margin-top: 2vh; }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4vw; }
-  .muted, .date, .none { color: #b5cdd6; }
-  .none { font-size: 1.7vh; padding: .8vh 0; }
+  #view { flex: 1; min-height: 0; overflow: hidden; }
+  h2 { font-size: 2.3vh; font-weight: 600; color: #e6bd45; margin-bottom: .8vh; }
+  .row + h2, .none + h2 { margin-top: 2.6vh; }
+  .none { font-size: 2vh; color: #b5cdd6; padding: 1vh 0; }
 
-  /* Month overview */
-  #overview { background: rgba(255,255,255,.07); padding: 1.6vh 1.2vw; }
-  .day { display: flex; gap: .8vw; font-size: 1.75vh; line-height: 1.6; }
-  .day b { flex: 0 0 5.6vh; font-variant-numeric: tabular-nums; }
-  .day span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-  /* Countdown rows */
   .row {
-    display: flex; justify-content: space-between; align-items: center; gap: 1vw;
-    padding: .85vh 0; border-top: 1px solid rgba(255,255,255,.16);
+    display: flex; justify-content: space-between; align-items: center; gap: 1.5vw;
+    padding: 1vh 0; border-top: 1px solid rgba(255,255,255,.16);
   }
   .info { min-width: 0; }
-  .name { font-size: 1.95vh; font-weight: 600; line-height: 1.25; }
-  .date { font-size: 1.6vh; margin-top: .2vh; }
-  .left { flex: none; font-size: 1.6vh; white-space: nowrap; text-align: right; }
-  .left b { font-size: 3.1vh; line-height: 1; font-variant-numeric: tabular-nums; }
+  .name { font-size: 2.3vh; font-weight: 600; line-height: 1.25; }
+  .date { font-size: 1.8vh; color: #b5cdd6; margin-top: .2vh; }
+  .left { flex: none; font-size: 1.9vh; white-space: nowrap; text-align: right; }
+  .left b { font-size: 4vh; line-height: 1; font-variant-numeric: tabular-nums; }
   .soon .left { color: #ffc65c; }
-  .now .left { color: #6fdcae; font-weight: 600; font-size: 1.9vh; }
+  .now .left { color: #6fdcae; font-weight: 600; font-size: 2.3vh; }
+
+  #links { display: flex; flex-wrap: wrap; align-items: baseline; gap: .6vh 1.4vw; font-size: 1.8vh; padding-top: 1.4vh; color: #b5cdd6; }
+  #links a { color: #f0c654; font-weight: 600; }
 </style>
 </head>
 <body>
 <main>
-  <header><div id="today"></div><nav id="links" aria-label="Quick links"></nav></header>
-  <section id="overview" class="two"></section>
-  <section id="events"></section>
-  <div class="two"><section id="forums"></section><section id="national"></section></div>
+  <div id="today"></div>
+  <nav id="tabs" aria-label="Categories"></nav>
+  <div id="view"></div>
+  <nav id="links" aria-label="Quick links">Quick links:</nav>
 </main>
 <script>
   // ============ EDIT YOUR DATES HERE ============
@@ -98,7 +97,7 @@
   ];
 
   const SOON_DAYS = 14; // turns yellow when this many days or fewer are left
-  const SHOW = { events: 5, forums: 4, national: 4, overview: 4 }; // most rows in each part
+  const MAX_ROWS = 7; // most rows on the Events, Forums and National pages
   // ==============================================
 
   const DAY = 86400000;
@@ -155,39 +154,44 @@
     return r;
   }
 
-  function fill(id, title, list, max) {
-    const items = upcoming(list), box = document.getElementById(id);
-    box.replaceChildren(el("h2", "", title), ...items.slice(0, max).map(row));
-    if (!items.length) box.append(el("div", "none", "No dates added yet"));
+  function group(title, items, max, empty) {
+    const out = [el("h2", "", title), ...items.slice(0, max).map(row)];
+    if (!items.length) out.push(el("div", "none", empty));
+    if (items.length > max) out.push(el("div", "none", "+ " + (items.length - max) + " more"));
+    return out;
   }
 
   function month(offset, label) {
     const n = new Date(today());
     const a = Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + offset, 1);
     const b = Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + offset + 1, 0);
+    const d = new Date(a);
     const items = upcoming([...EVENTS, ...FORUMS, ...NATIONAL]).filter(x => x.s <= b && x.e >= a);
-    const box = el("div"), d = new Date(a);
-    box.append(el("h2", "", label + ": " + MONTH[d.getUTCMonth()] + " " + d.getUTCFullYear()));
-    const max = items.length > SHOW.overview ? SHOW.overview - 1 : SHOW.overview;
-    for (const x of items.slice(0, max)) {
-      const s = new Date(Math.max(x.s, a)).getUTCDate(), e = new Date(Math.min(x.e, b)).getUTCDate();
-      const line = el("div", "day");
-      line.append(el("b", "", x.monthOnly ? "TBC" : s === e ? s : s + "\u2013" + e), el("span", "", x.name));
-      box.append(line);
-    }
-    if (items.length > max) box.append(el("div", "day muted", "+ " + (items.length - max) + " more"));
-    if (!items.length) box.append(el("div", "none", "Nothing scheduled"));
-    return box;
+    return group(label + ": " + MONTH[d.getUTCMonth()] + " " + d.getUTCFullYear(), items, 3, "Nothing else scheduled");
+  }
+
+  // The buttons, and what each one shows
+  const PAGES = {
+    general:  ["General",  () => [...month(0, "This month"), ...month(1, "Next month")]],
+    events:   ["Events",   () => group("Our events", upcoming(EVENTS), MAX_ROWS, "No dates added yet")],
+    forums:   ["Forums",   () => group("Forums with other agencies", upcoming(FORUMS), MAX_ROWS, "No dates added yet")],
+    national: ["National", () => group("Brunei national events", upcoming(NATIONAL), MAX_ROWS, "No dates added yet")]
+  };
+  let page = Object.hasOwn(PAGES, location.hash.slice(1)) ? location.hash.slice(1) : "general";
+  const tabs = {};
+  for (const id in PAGES) {
+    const b = tabs[id] = el("button", "", PAGES[id][0]);
+    b.type = "button";
+    b.onclick = () => { page = id; history.replaceState(null, "", "#" + id); draw(); };
+    document.getElementById("tabs").append(b);
   }
 
   function draw() {
     const n = new Date(today());
     document.getElementById("today").textContent =
       WD[n.getUTCDay()] + ", " + n.getUTCDate() + " " + MONTH[n.getUTCMonth()] + " " + n.getUTCFullYear();
-    document.getElementById("overview").replaceChildren(month(0, "This month"), month(1, "Next month"));
-    fill("events", "Our events", EVENTS, SHOW.events);
-    fill("forums", "Forums with other agencies", FORUMS, SHOW.forums);
-    fill("national", "Brunei national events", NATIONAL, SHOW.national);
+    for (const id in tabs) tabs[id].setAttribute("aria-pressed", id === page);
+    document.getElementById("view").replaceChildren(...PAGES[page][1]());
   }
 
   for (const l of LINKS) {
