@@ -34,12 +34,20 @@
   .time { font-size: 1.9vh; color: #b5cdd6; margin-top: .7vh; }
   .soon .days { color: #ffc65c; }
   .passed { opacity: .5; }
+  #links { display: flex; flex-wrap: wrap; gap: 1.2vh; }
+  #links:not(:empty) { padding: 2.2vh 0 2vh; border-top: 1px solid rgba(255,255,255,.18); }
+  #links a {
+    font-size: 1.9vh; font-weight: 600; color: #002f41; background: #d9ac2a;
+    text-decoration: none; padding: 1.1vh 1.8vh; border-radius: 4px;
+  }
+  #links a:hover, #links a:focus-visible { background: #f0c654; }
 </style>
 </head>
 <body>
 <main>
   <div id="today"></div>
   <div id="list"></div>
+  <nav id="links" aria-label="Quick links"></nav>
 </main>
 <script>
   // ===== EDIT YOUR DEADLINES HERE =====
@@ -50,6 +58,12 @@
     { name: "Sample deadline 3", date: "2027-02-26T17:00" }
   ];
   const SOON_DAYS = 7; // turns yellow when this many days or fewer are left
+
+  // ===== EDIT YOUR QUICK LINKS HERE =====
+  // This page is public: only use links that ask people to sign in
+  const LINKS = [
+    { name: "DARe Performance", url: "https://darebn.sharepoint.com/:x:/r/sites/EnterpriseDevelopment-EDProcessGovernanceandPerformanceManagement/_layouts/15/Doc.aspx?sourcedoc=%7B2ACBD01F-33FC-492C-8408-B8046B33F3AB%7D&action=default" }
+  ];
   // ====================================
 
   const TZ = "Asia/Brunei";
@@ -82,6 +96,15 @@
     left.append(it.days, it.time);
     it.row.append(info, left);
     list.append(it.row);
+  }
+
+  for (const l of LINKS) {
+    const a = document.createElement("a");
+    a.textContent = l.name;
+    a.href = l.url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    document.getElementById("links").append(a);
   }
 
   const pad = n => String(n).padStart(2, "0");
