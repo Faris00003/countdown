@@ -34,6 +34,11 @@
   button:focus-visible, a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
   #view { flex: 1; min-height: 0; overflow: hidden; }
+  .more {
+    font: 600 1.8vh "Segoe UI", system-ui, sans-serif; color: #f3f6f4; cursor: pointer; margin-top: .6vh;
+    background: rgba(255,255,255,.12); border: 0; border-radius: 4px; padding: 1vh 1vw;
+  }
+  .more:hover { background: rgba(255,255,255,.22); }
   h2 { font-size: 2.3vh; font-weight: 600; color: #e6bd45; margin-bottom: .8vh; }
   .row + h2, .none + h2 { margin-top: 2.6vh; }
   .none { font-size: 2vh; color: #b5cdd6; padding: 1vh 0; }
@@ -47,6 +52,7 @@
   .date { font-size: 1.8vh; color: #b5cdd6; margin-top: .2vh; }
   .left { flex: none; font-size: 1.9vh; white-space: nowrap; text-align: right; }
   .left b { font-size: 4vh; line-height: 1; font-variant-numeric: tabular-nums; }
+  .left .sm { font-size: 2.8vh; }
   .soon .left { color: #ffc65c; }
   .now .left { color: #6fdcae; font-weight: 600; font-size: 2.3vh; }
 
@@ -66,6 +72,7 @@
   // This page is public: keep names general.
   // One day:       start: "2027-02-23"
   // Several days:  start: "2027-02-11", end: "2027-02-14"
+  // With a time:   start: "2027-02-11T09:00"  (otherwise it counts to midnight)
   // Month only:    start: "2027-06"
   // Not confirmed: add  tbc: true
   // Finished items disappear by themselves.
@@ -79,16 +86,23 @@
     // { name: "Forum name", start: "2027-01-20", place: "Agency name" },
   ];
 
+  // From the Ministry of Religious Affairs 2027 calendar.
+  // tbc = may move by a day, depending on the moon sighting
   const NATIONAL = [
     { name: "Christmas Day", start: "2026-12-25" },
     { name: "New Year's Day", start: "2027-01-01" },
+    { name: "Isra' and Mi'raj", start: "2027-01-06" },
     { name: "Chinese New Year", start: "2027-02-06" },
     { name: "First day of Ramadhan", start: "2027-02-08", tbc: true },
     { name: "National Day", start: "2027-02-23" },
-    { name: "Hari Raya Aidilfitri", start: "2027-03-10", tbc: true },
+    { name: "Nuzul Al-Qur'an", start: "2027-02-24", tbc: true },
+    { name: "Hari Raya Aidilfitri", start: "2027-03-10", end: "2027-03-13", tbc: true },
     { name: "Hari Raya Aidiladha", start: "2027-05-17", tbc: true },
     { name: "Royal Brunei Armed Forces Day", start: "2027-05-31" },
-    { name: "His Majesty's Birthday", start: "2027-07-15" }
+    { name: "Islamic New Year (1 Muharram)", start: "2027-06-06", tbc: true },
+    { name: "His Majesty's Birthday", start: "2027-07-15" },
+    { name: "Prophet Muhammad's Birthday", start: "2027-08-15", tbc: true },
+    { name: "Christmas Day", start: "2027-12-25" }
   ];
 
   // Quick links: only use links that ask people to sign in
@@ -115,10 +129,12 @@
 
   function read(x) {
     const monthOnly = /^\d{4}-\d{2}$/.test(x.start);
-    const [y, m] = x.start.split("-").map(Number);
-    const s = monthOnly ? Date.UTC(y, m - 1, 1) : Date.parse(x.start + "T00:00:00Z");
-    const e = monthOnly ? Date.UTC(y, m, 0) : x.end ? Date.parse(x.end + "T00:00:00Z") : s;
-    return { ...x, monthOnly, s, e };
+    const [day, time] = x.start.split("T");
+    const [y, m] = day.split("-").map(Number);
+    const s = monthOnly ? Date.UTC(y, m - 1, 1) : Date.parse(day + "T00:00:00Z");
+    const e = monthOnly ? Date.UTC(y, m, 0) : x.end ? Date.parse(x.end.slice(0, 10) + "T00:00:00Z") : s;
+    const at = Date.parse(day + "T" + (time || "00:00") + ":00+08:00"); // exact start, Brunei time
+    return { ...x, monthOnly, time, s, e, at };
   }
   const upcoming = list => list.map(read).filter(x => !(x.e < today())).sort((a, b) => a.s - b.s);
 
@@ -131,26 +147,39 @@
     else if (x.s === x.e) t = WD[a.getUTCDay()] + " " + a.getUTCDate() + " " + my(a);
     else if (my(a) === my(b)) t = a.getUTCDate() + "\u2013" + b.getUTCDate() + " " + my(a);
     else t = a.getUTCDate() + " " + my(a) + " \u2013 " + b.getUTCDate() + " " + my(b);
-    return t + (x.place ? ", " + x.place : "") + (x.tbc ? " (TBC)" : "");
+    return t + (x.time ? ", " + x.time : "") + (x.place ? ", " + x.place : "") + (x.tbc ? " (TBC)" : "");
   }
+
+  let live = []; // the countdowns on screen, refreshed every second
 
   function row(x) {
     const r = el("div", "row"), info = el("div", "info"), left = el("div", "left");
     info.append(el("div", "name", x.name), el("div", "date", dateText(x)));
-    const t = today(), days = Math.round((x.s - t) / DAY);
-    if (x.monthOnly) {
-      const n = new Date(t), d = new Date(x.s);
-      const m = (d.getUTCFullYear() - n.getUTCFullYear()) * 12 + d.getUTCMonth() - n.getUTCMonth();
-      if (m <= 0) left.textContent = "This month";
-      else left.append("about ", el("b", "", m), m === 1 ? " month" : " months");
-    } else if (days <= 0) {
-      r.classList.add("now");
-      left.textContent = x.s === x.e ? "Today" : "On now";
-    } else if (!isNaN(days)) {
-      if (days <= SOON_DAYS) r.classList.add("soon");
-      left.append(el("b", "", days), days === 1 ? " day" : " days");
-    }
     r.append(info, left);
+    let shown;
+    const update = () => {
+      const mins = Math.ceil((x.at - Date.now()) / 60000);
+      if (mins === shown) return;
+      shown = mins;
+      r.className = "row";
+      if (x.monthOnly) {
+        const n = new Date(today()), d = new Date(x.s);
+        const m = (d.getUTCFullYear() - n.getUTCFullYear()) * 12 + d.getUTCMonth() - n.getUTCMonth();
+        left.replaceChildren(...(m <= 0 ? ["This month"] : ["about ", el("b", "", m), m === 1 ? " month" : " months"]));
+      } else if (mins <= 0) {
+        r.classList.add("now");
+        left.textContent = x.s === x.e ? "Today" : "On now";
+      } else if (!isNaN(mins)) {
+        if (mins <= SOON_DAYS * 1440) r.classList.add("soon");
+        const d = Math.floor(mins / 1440), h = Math.floor(mins % 1440 / 60), out = [];
+        if (d) out.push(el("b", "", d), d === 1 ? " day " : " days ");
+        if (d || h) out.push(el("b", "sm", h), " h ");
+        out.push(el("b", "sm", mins % 60), " min");
+        left.replaceChildren(...out);
+      }
+    };
+    update();
+    live.push(update);
     return r;
   }
 
@@ -158,6 +187,22 @@
     const out = [el("h2", "", title), ...items.slice(0, max).map(row)];
     if (!items.length) out.push(el("div", "none", empty));
     if (items.length > max) out.push(el("div", "none", "+ " + (items.length - max) + " more"));
+    return out;
+  }
+
+  // Long lists get a button to see the rest
+  let from = 0;
+  function paged(title, list) {
+    const items = upcoming(list);
+    if (from >= items.length) from = 0;
+    const out = group(title, items.slice(from, from + MAX_ROWS), MAX_ROWS, "No dates added yet");
+    if (items.length > MAX_ROWS) {
+      const last = from + MAX_ROWS >= items.length;
+      const b = el("button", "more", last ? "Back to first" : "Next page");
+      b.type = "button";
+      b.onclick = () => { from = last ? 0 : from + MAX_ROWS; draw(); };
+      out.push(b);
+    }
     return out;
   }
 
@@ -173,16 +218,16 @@
   // The buttons, and what each one shows
   const PAGES = {
     general:  ["General",  () => [...month(0, "This month"), ...month(1, "Next month")]],
-    events:   ["Events",   () => group("Our events", upcoming(EVENTS), MAX_ROWS, "No dates added yet")],
-    forums:   ["Forums",   () => group("Forums with other agencies", upcoming(FORUMS), MAX_ROWS, "No dates added yet")],
-    national: ["National", () => group("Brunei national events", upcoming(NATIONAL), MAX_ROWS, "No dates added yet")]
+    events:   ["Events",   () => paged("Our events", EVENTS)],
+    forums:   ["Forums",   () => paged("Forums with other agencies", FORUMS)],
+    national: ["National", () => paged("Brunei national events", NATIONAL)]
   };
   let page = Object.hasOwn(PAGES, location.hash.slice(1)) ? location.hash.slice(1) : "general";
   const tabs = {};
   for (const id in PAGES) {
     const b = tabs[id] = el("button", "", PAGES[id][0]);
     b.type = "button";
-    b.onclick = () => { page = id; history.replaceState(null, "", "#" + id); draw(); };
+    b.onclick = () => { page = id; from = 0; history.replaceState(null, "", "#" + id); draw(); };
     document.getElementById("tabs").append(b);
   }
 
@@ -191,6 +236,7 @@
     document.getElementById("today").textContent =
       WD[n.getUTCDay()] + ", " + n.getUTCDate() + " " + MONTH[n.getUTCMonth()] + " " + n.getUTCFullYear();
     for (const id in tabs) tabs[id].setAttribute("aria-pressed", id === page);
+    live = [];
     document.getElementById("view").replaceChildren(...PAGES[page][1]());
   }
 
@@ -201,7 +247,10 @@
   }
   draw();
   let last = today();
-  setInterval(() => { if (today() !== last) { last = today(); draw(); } }, 30000);
+  setInterval(() => {
+    if (today() !== last) { last = today(); draw(); }
+    else live.forEach(f => f());
+  }, 1000);
 
   // When hosted online: check every 15 minutes and refresh if the page was edited.
   // If the internet is down, the current countdown simply keeps running.
