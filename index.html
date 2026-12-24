@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deadline countdown</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    color: #f3f6f4;
+    /* Shows background.jpg if it is in the same folder; otherwise plain navy */
+    background: #002f41 url("background.jpg") center / cover no-repeat;
+    display: flex; justify-content: flex-end; align-items: center;
+    padding: 5vh 5vw 9vh; /* extra space at the bottom for the taskbar */
+  }
+  /* Sits on the right so desktop icons on the left stay clear */
+  main {
+    width: min(46vw, 860px); min-width: 420px;
+    padding: 3.5vh 2.2vw 1.5vh;
+    background: rgba(0, 32, 45, .92); /* dark panel keeps text readable over the pattern */
+  }
+  #today { font-size: 2.2vh; color: #b5cdd6; margin-bottom: 2.5vh; }
+  .row {
+    display: flex; justify-content: space-between; align-items: center; gap: 3vw;
+    padding: 2.2vh 0; border-top: 1px solid rgba(255,255,255,.18);
+  }
+  .name { font-size: 2.9vh; font-weight: 600; line-height: 1.25; }
+  .date { font-size: 1.9vh; color: #b5cdd6; margin-top: .5vh; }
+  .left { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .days { font-size: 5.6vh; font-weight: 700; line-height: 1; }
+  .days small { font-size: 2.1vh; font-weight: 400; }
+  .time { font-size: 1.9vh; color: #b5cdd6; margin-top: .7vh; }
+  .soon .days { color: #ffc65c; }
+  .passed { opacity: .5; }
+</style>
+</head>
+<body>
+<main>
+  <div id="today"></div>
+  <div id="list"></div>
+</main>
+<script>
+  // ===== EDIT YOUR DEADLINES HERE =====
+  // Date format: YYYY-MM-DD, then T, then 24-hour time (Brunei time)
+  const DEADLINES = [
+    { name: "Sample deadline 1", date: "2026-12-31T17:00" },
+    { name: "Sample deadline 2", date: "2027-01-15T17:00" },
+    { name: "Sample deadline 3", date: "2027-02-26T17:00" }
+  ];
+  const SOON_DAYS = 7; // turns yellow when this many days or fewer are left
+  // ====================================
+
+  const TZ = "Asia/Brunei";
+  const items = DEADLINES
+    .map(d => ({ name: d.name, at: new Date(d.date + ":00+08:00") }))
+    .sort((a, b) => a.at - b.at);
+  const dateFmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TZ, weekday: "short", day: "numeric", month: "short",
+    year: "numeric", hour: "numeric", minute: "2-digit", hour12: true
+  });
+  const todayFmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric"
+  });
+  const list = document.getElementById("list");
+  const div = (cls, text) => {
+    const e = document.createElement("div");
+    e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  };
+
+  for (const it of items) {
+    it.row = div("row");
+    const info = div("info");
+    info.append(div("name", it.name),
+      div("date", isNaN(it.at) ? "Check this date" : dateFmt.format(it.at)));
+    const left = div("left");
+    it.days = div("days");
+    it.time = div("time");
+    left.append(it.days, it.time);
+    it.row.append(info, left);
+    list.append(it.row);
+  }
+
+  const pad = n => String(n).padStart(2, "0");
+  function tick() {
+    const now = Date.now();
+    document.getElementById("today").textContent = todayFmt.format(now);
+    for (const it of items) {
+      if (isNaN(it.at)) continue;
+      const s = Math.floor((it.at - now) / 1000);
+      if (s <= 0) {
+        it.row.className = "row passed";
+        it.days.textContent = "Passed";
+        it.time.textContent = "";
+        continue;
+      }
+      const d = Math.floor(s / 86400);
+      it.row.className = s <= SOON_DAYS * 86400 ? "row soon" : "row";
+      const unit = document.createElement("small");
+      unit.textContent = d === 1 ? " day" : " days";
+      it.days.replaceChildren(String(d), unit);
+      it.time.textContent =
+        pad(Math.floor(s % 86400 / 3600)) + "h " +
+        pad(Math.floor(s % 3600 / 60)) + "m " + pad(s % 60) + "s";
+    }
+  }
+  tick();
+  setInterval(tick, 1000);
+
+  // When hosted online: check every 15 minutes and refresh if the page was edited.
+  // If the internet is down, the current countdown simply keeps running.
+  if (location.protocol.startsWith("http")) {
+    let first = null;
+    const check = async () => {
+      try {
+        const r = await fetch(location.href, { cache: "reload" });
+        if (!r.ok) return;
+        const text = await r.text();
+        if (first === null) first = text;
+        else if (text !== first) location.reload();
+      } catch (e) { /* offline: try again next time */ }
+    };
+    check();
+    setInterval(check, 15 * 60 * 1000);
+  }
+</script>
+</body>
+</html>
