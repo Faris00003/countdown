@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deadline countdown</title>
+<title>Department countdown</title>
 <style>
   * { box-sizing: border-box; margin: 0; }
   html, body { height: 100%; overflow: hidden; }
@@ -13,125 +13,191 @@
     /* Shows background.jpg if it is in the same folder; otherwise plain navy */
     background: #002f41 url("background.jpg") center / cover no-repeat;
     display: flex; justify-content: flex-end; align-items: center;
-    padding: 5vh 5vw 9vh; /* extra space at the bottom for the taskbar */
+    padding: 2.5vh 3vw 7vh; /* extra space at the bottom for the taskbar */
   }
-  /* Sits on the right so desktop icons on the left stay clear */
+  /* Sits on the right so the logo and desktop icons stay clear */
   main {
-    width: min(46vw, 860px); min-width: 420px;
-    padding: 3.5vh 2.2vw 1.5vh;
-    background: rgba(0, 32, 45, .92); /* dark panel keeps text readable over the pattern */
+    width: 53vw; padding: 2.4vh 2vw;
+    background: rgba(0, 32, 45, .94);
   }
-  #today { font-size: 2.2vh; color: #b5cdd6; margin-bottom: 2.5vh; }
-  .row {
-    display: flex; justify-content: space-between; align-items: center; gap: 3vw;
-    padding: 2.2vh 0; border-top: 1px solid rgba(255,255,255,.18);
-  }
-  .name { font-size: 2.9vh; font-weight: 600; line-height: 1.25; }
-  .date { font-size: 1.9vh; color: #b5cdd6; margin-top: .5vh; }
-  .left { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .days { font-size: 5.6vh; font-weight: 700; line-height: 1; }
-  .days small { font-size: 2.1vh; font-weight: 400; }
-  .time { font-size: 1.9vh; color: #b5cdd6; margin-top: .7vh; }
-  .soon .days { color: #ffc65c; }
-  .passed { opacity: .5; }
-  #links { display: flex; flex-wrap: wrap; gap: 1.2vh; }
-  #links:not(:empty) { padding: 2.2vh 0 2vh; border-top: 1px solid rgba(255,255,255,.18); }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 2vw; }
+  #today { font-size: 2.2vh; font-weight: 600; }
+  #links { display: flex; flex-wrap: wrap; gap: 1vh; justify-content: flex-end; }
   #links a {
-    font-size: 1.9vh; font-weight: 600; color: #002f41; background: #d9ac2a;
-    text-decoration: none; padding: 1.1vh 1.8vh; border-radius: 4px;
+    font-size: 1.7vh; font-weight: 600; color: #002f41; background: #d9ac2a;
+    text-decoration: none; padding: .8vh 1.4vh; border-radius: 4px;
   }
   #links a:hover, #links a:focus-visible { background: #f0c654; }
+
+  h2 { font-size: 1.95vh; font-weight: 600; color: #e6bd45; margin-bottom: .5vh; }
+  section { margin-top: 2vh; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4vw; }
+  .muted, .date, .none { color: #b5cdd6; }
+  .none { font-size: 1.7vh; padding: .8vh 0; }
+
+  /* Month overview */
+  #overview { background: rgba(255,255,255,.07); padding: 1.6vh 1.2vw; }
+  .day { display: flex; gap: .8vw; font-size: 1.75vh; line-height: 1.6; }
+  .day b { flex: 0 0 5.6vh; font-variant-numeric: tabular-nums; }
+  .day span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Countdown rows */
+  .row {
+    display: flex; justify-content: space-between; align-items: center; gap: 1vw;
+    padding: .85vh 0; border-top: 1px solid rgba(255,255,255,.16);
+  }
+  .info { min-width: 0; }
+  .name { font-size: 1.95vh; font-weight: 600; line-height: 1.25; }
+  .date { font-size: 1.6vh; margin-top: .2vh; }
+  .left { flex: none; font-size: 1.6vh; white-space: nowrap; text-align: right; }
+  .left b { font-size: 3.1vh; line-height: 1; font-variant-numeric: tabular-nums; }
+  .soon .left { color: #ffc65c; }
+  .now .left { color: #6fdcae; font-weight: 600; font-size: 1.9vh; }
 </style>
 </head>
 <body>
 <main>
-  <div id="today"></div>
-  <div id="list"></div>
-  <nav id="links" aria-label="Quick links"></nav>
+  <header><div id="today"></div><nav id="links" aria-label="Quick links"></nav></header>
+  <section id="overview" class="two"></section>
+  <section id="events"></section>
+  <div class="two"><section id="forums"></section><section id="national"></section></div>
 </main>
 <script>
-  // ===== EDIT YOUR DEADLINES HERE =====
-  // Date format: YYYY-MM-DD, then T, then 24-hour time (Brunei time)
-  const DEADLINES = [
-    { name: "Sample deadline 1", date: "2026-12-31T17:00" },
-    { name: "Sample deadline 2", date: "2027-01-15T17:00" },
-    { name: "Sample deadline 3", date: "2027-02-26T17:00" }
-  ];
-  const SOON_DAYS = 7; // turns yellow when this many days or fewer are left
+  // ============ EDIT YOUR DATES HERE ============
+  // This page is public: keep names general.
+  // One day:       start: "2027-02-23"
+  // Several days:  start: "2027-02-11", end: "2027-02-14"
+  // Month only:    start: "2027-06"
+  // Not confirmed: add  tbc: true
+  // Finished items disappear by themselves.
 
-  // ===== EDIT YOUR QUICK LINKS HERE =====
-  // This page is public: only use links that ask people to sign in
+  const EVENTS = [
+    { name: "Brunei MSME Festival: Ramadhan Edition", start: "2027-02-11", end: "2027-02-14", place: "Setia Point" },
+    { name: "Brunei Startup Summit", start: "2027-04-27", end: "2027-04-28" }
+  ];
+
+  const FORUMS = [
+    // { name: "Forum name", start: "2027-01-20", place: "Agency name" },
+  ];
+
+  const NATIONAL = [
+    { name: "Christmas Day", start: "2026-12-25" },
+    { name: "New Year's Day", start: "2027-01-01" },
+    { name: "Chinese New Year", start: "2027-02-06" },
+    { name: "First day of Ramadhan", start: "2027-02-08", tbc: true },
+    { name: "National Day", start: "2027-02-23" },
+    { name: "Hari Raya Aidilfitri", start: "2027-03-10", tbc: true },
+    { name: "Hari Raya Aidiladha", start: "2027-05-17", tbc: true },
+    { name: "Royal Brunei Armed Forces Day", start: "2027-05-31" },
+    { name: "His Majesty's Birthday", start: "2027-07-15" }
+  ];
+
+  // Quick links: only use links that ask people to sign in
   const LINKS = [
     { name: "DARe Performance", url: "https://darebn.sharepoint.com/:x:/r/sites/EnterpriseDevelopment-EDProcessGovernanceandPerformanceManagement/_layouts/15/Doc.aspx?sourcedoc=%7B2ACBD01F-33FC-492C-8408-B8046B33F3AB%7D&action=default" }
   ];
-  // ====================================
 
-  const TZ = "Asia/Brunei";
-  const items = DEADLINES
-    .map(d => ({ name: d.name, at: new Date(d.date + ":00+08:00") }))
-    .sort((a, b) => a.at - b.at);
-  const dateFmt = new Intl.DateTimeFormat("en-GB", {
-    timeZone: TZ, weekday: "short", day: "numeric", month: "short",
-    year: "numeric", hour: "numeric", minute: "2-digit", hour12: true
-  });
-  const todayFmt = new Intl.DateTimeFormat("en-GB", {
-    timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric"
-  });
-  const list = document.getElementById("list");
-  const div = (cls, text) => {
-    const e = document.createElement("div");
-    e.className = cls;
-    if (text) e.textContent = text;
+  const SOON_DAYS = 14; // turns yellow when this many days or fewer are left
+  const SHOW = { events: 5, forums: 4, national: 4, overview: 4 }; // most rows in each part
+  // ==============================================
+
+  const DAY = 86400000;
+  const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const MONTH = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const WD = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  // Dates are handled as whole days in Brunei time (UTC+8)
+  const today = () => Math.floor((Date.now() + 8 * 3600000) / DAY) * DAY;
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
     return e;
   };
 
-  for (const it of items) {
-    it.row = div("row");
-    const info = div("info");
-    info.append(div("name", it.name),
-      div("date", isNaN(it.at) ? "Check this date" : dateFmt.format(it.at)));
-    const left = div("left");
-    it.days = div("days");
-    it.time = div("time");
-    left.append(it.days, it.time);
-    it.row.append(info, left);
-    list.append(it.row);
+  function read(x) {
+    const monthOnly = /^\d{4}-\d{2}$/.test(x.start);
+    const [y, m] = x.start.split("-").map(Number);
+    const s = monthOnly ? Date.UTC(y, m - 1, 1) : Date.parse(x.start + "T00:00:00Z");
+    const e = monthOnly ? Date.UTC(y, m, 0) : x.end ? Date.parse(x.end + "T00:00:00Z") : s;
+    return { ...x, monthOnly, s, e };
+  }
+  const upcoming = list => list.map(read).filter(x => !(x.e < today())).sort((a, b) => a.s - b.s);
+
+  function dateText(x) {
+    if (isNaN(x.s) || isNaN(x.e)) return "Check this date";
+    const a = new Date(x.s), b = new Date(x.e);
+    const my = d => MON[d.getUTCMonth()] + " " + d.getUTCFullYear();
+    let t;
+    if (x.monthOnly) t = MONTH[a.getUTCMonth()] + " " + a.getUTCFullYear();
+    else if (x.s === x.e) t = WD[a.getUTCDay()] + " " + a.getUTCDate() + " " + my(a);
+    else if (my(a) === my(b)) t = a.getUTCDate() + "\u2013" + b.getUTCDate() + " " + my(a);
+    else t = a.getUTCDate() + " " + my(a) + " \u2013 " + b.getUTCDate() + " " + my(b);
+    return t + (x.place ? ", " + x.place : "") + (x.tbc ? " (TBC)" : "");
+  }
+
+  function row(x) {
+    const r = el("div", "row"), info = el("div", "info"), left = el("div", "left");
+    info.append(el("div", "name", x.name), el("div", "date", dateText(x)));
+    const t = today(), days = Math.round((x.s - t) / DAY);
+    if (x.monthOnly) {
+      const n = new Date(t), d = new Date(x.s);
+      const m = (d.getUTCFullYear() - n.getUTCFullYear()) * 12 + d.getUTCMonth() - n.getUTCMonth();
+      if (m <= 0) left.textContent = "This month";
+      else left.append("about ", el("b", "", m), m === 1 ? " month" : " months");
+    } else if (days <= 0) {
+      r.classList.add("now");
+      left.textContent = x.s === x.e ? "Today" : "On now";
+    } else if (!isNaN(days)) {
+      if (days <= SOON_DAYS) r.classList.add("soon");
+      left.append(el("b", "", days), days === 1 ? " day" : " days");
+    }
+    r.append(info, left);
+    return r;
+  }
+
+  function fill(id, title, list, max) {
+    const items = upcoming(list), box = document.getElementById(id);
+    box.replaceChildren(el("h2", "", title), ...items.slice(0, max).map(row));
+    if (!items.length) box.append(el("div", "none", "No dates added yet"));
+  }
+
+  function month(offset, label) {
+    const n = new Date(today());
+    const a = Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + offset, 1);
+    const b = Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + offset + 1, 0);
+    const items = upcoming([...EVENTS, ...FORUMS, ...NATIONAL]).filter(x => x.s <= b && x.e >= a);
+    const box = el("div"), d = new Date(a);
+    box.append(el("h2", "", label + ": " + MONTH[d.getUTCMonth()] + " " + d.getUTCFullYear()));
+    const max = items.length > SHOW.overview ? SHOW.overview - 1 : SHOW.overview;
+    for (const x of items.slice(0, max)) {
+      const s = new Date(Math.max(x.s, a)).getUTCDate(), e = new Date(Math.min(x.e, b)).getUTCDate();
+      const line = el("div", "day");
+      line.append(el("b", "", x.monthOnly ? "TBC" : s === e ? s : s + "\u2013" + e), el("span", "", x.name));
+      box.append(line);
+    }
+    if (items.length > max) box.append(el("div", "day muted", "+ " + (items.length - max) + " more"));
+    if (!items.length) box.append(el("div", "none", "Nothing scheduled"));
+    return box;
+  }
+
+  function draw() {
+    const n = new Date(today());
+    document.getElementById("today").textContent =
+      WD[n.getUTCDay()] + ", " + n.getUTCDate() + " " + MONTH[n.getUTCMonth()] + " " + n.getUTCFullYear();
+    document.getElementById("overview").replaceChildren(month(0, "This month"), month(1, "Next month"));
+    fill("events", "Our events", EVENTS, SHOW.events);
+    fill("forums", "Forums with other agencies", FORUMS, SHOW.forums);
+    fill("national", "Brunei national events", NATIONAL, SHOW.national);
   }
 
   for (const l of LINKS) {
-    const a = document.createElement("a");
-    a.textContent = l.name;
-    a.href = l.url;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
+    const a = el("a", "", l.name);
+    a.href = l.url; a.target = "_blank"; a.rel = "noopener noreferrer";
     document.getElementById("links").append(a);
   }
-
-  const pad = n => String(n).padStart(2, "0");
-  function tick() {
-    const now = Date.now();
-    document.getElementById("today").textContent = todayFmt.format(now);
-    for (const it of items) {
-      if (isNaN(it.at)) continue;
-      const s = Math.floor((it.at - now) / 1000);
-      if (s <= 0) {
-        it.row.className = "row passed";
-        it.days.textContent = "Passed";
-        it.time.textContent = "";
-        continue;
-      }
-      const d = Math.floor(s / 86400);
-      it.row.className = s <= SOON_DAYS * 86400 ? "row soon" : "row";
-      const unit = document.createElement("small");
-      unit.textContent = d === 1 ? " day" : " days";
-      it.days.replaceChildren(String(d), unit);
-      it.time.textContent =
-        pad(Math.floor(s % 86400 / 3600)) + "h " +
-        pad(Math.floor(s % 3600 / 60)) + "m " + pad(s % 60) + "s";
-    }
-  }
-  tick();
-  setInterval(tick, 1000);
+  draw();
+  let last = today();
+  setInterval(() => { if (today() !== last) { last = today(); draw(); } }, 30000);
 
   // When hosted online: check every 15 minutes and refresh if the page was edited.
   // If the internet is down, the current countdown simply keeps running.
