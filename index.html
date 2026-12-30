@@ -17,7 +17,7 @@
   }
   /* Sits on the right so the logo and desktop icons stay clear */
   main {
-    width: 50vw; height: 86vh; padding: 3.6vh 2.4vw 3vh;
+    width: 50vw; height: 88vh; padding: 3.4vh 2.4vw 2.8vh;
     background: #00202d;
     display: flex; flex-direction: column;
   }
@@ -32,7 +32,7 @@
   #views button[aria-pressed="true"] { background: #d9ac2a; color: #002f41; font-weight: 600; }
 
   /* Category filter */
-  #cats { display: flex; gap: 1.6vw; margin: 2.2vh 0 3vh; }
+  #cats { display: flex; gap: 1.6vw; margin: 2vh 0 2.4vh; }
   #cats button { font-size: 1.75vh; padding: .3vh 0; white-space: nowrap; }
   #cats button[aria-pressed="true"] { color: #fff; font-weight: 600; box-shadow: 0 .3vh 0 #d9ac2a; }
   .dot { display: inline-block; width: 1vh; height: 1vh; border-radius: 50%; background: var(--c); margin-right: .7vh; }
@@ -64,12 +64,12 @@
   .ring { display: inline-block; width: 1.4vh; height: 1.4vh; border-radius: 50%; border: .2vh solid #a9c3cd; margin-right: .8vh; vertical-align: -.1vh; }
 
   /* Rows */
-  .row { display: flex; justify-content: space-between; align-items: center; gap: 1.2vw; padding: .85vh 0; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 1.2vw; padding: .7vh 0; }
   .info { min-width: 0; display: flex; align-items: baseline; }
   .info .dot { flex: none; margin-right: 1.2vh; }
   .txt { min-width: 0; }
   .name { font-size: 2.1vh; font-weight: 600; line-height: 1.25; }
-  .date { font-size: 1.7vh; color: #a9c3cd; margin-top: .3vh; }
+  .date { font-size: 1.7vh; color: #a9c3cd; margin-top: .15vh; }
   .left { flex: none; font-size: 1.9vh; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .left b { font-size: 2.4vh; }
   .left .clock { display: inline-block; width: 9.4vh; text-align: right; color: #a9c3cd; }
@@ -99,6 +99,7 @@
   // If this page is online, ANYONE can read these names. Keep them general.
   //
   // cat:  "key"         key projects: has a lead and needs management attention
+  //       "checkin"     monthly DARe Check In
   //       "team"        day-to-day team deadlines
   //       "event"       our own events
   //       "forum"       meetings and forums with other agencies
@@ -115,6 +116,9 @@
   const ITEMS = [
     { cat: "key", name: "Cluster Strategy Proposal", start: "2027-01-05" },
     { cat: "key", name: "iCentre Proposal", start: "2027-01-15" },
+
+    // DARe Check In: monthly, dates vary. Copy the line below for each new date
+    { cat: "checkin", name: "DARe Check In", start: "2027-01-11" },
 
     { cat: "event", name: "Brunei MSME Festival: Ramadhan Edition", start: "2027-02-11", end: "2027-02-14", place: "Setia Point" },
     { cat: "event", name: "Brunei Startup Summit", start: "2027-04-27", end: "2027-04-28" },
@@ -155,11 +159,12 @@
 
   const CATS = {
     key:        { label: "Key Projects", title: "Key Projects", color: "#ff8652", deadline: true },
+    checkin:    { label: "DARe Check In", title: "DARe Check In",             color: "#b9a5f2" },
     team:       { label: "Team Tasks", title: "Team deadlines",             color: "#4fc4c6", deadline: true },
     event:      { label: "Events",     title: "Our events",                 color: "#f0c654" },
     forum:      { label: "Forums",     title: "Forums with other agencies", color: "#5fd08f" }
   };
-  const LIST_ROWS = 7, CAL_ROWS = 5;
+  const LIST_ROWS = 8, CAL_ROWS = 5;
   const DAY = 86400000;
   const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const MONTH = ["January","February","March","April","May","June","July","August","September","October","November","December"];
