@@ -202,12 +202,17 @@
   const holidayText = h => dateText(h, true) + " " + h.name + (h.tbc ? " (TBC)" : "");
 
   // What is on screen
-  let [view, cat] = location.hash.slice(1).split("/");
+  // The view and chosen categories are remembered on each laptop. A link can also set
+  // them, for example  .../countdown/#list/key+event
+  const used = Object.keys(CATS).filter(k => ALL.some(x => x.cat === k));
+  let saved = "";
+  try { saved = localStorage.getItem("countdown-view") || ""; } catch (e) { /* storage blocked */ }
+  let [view, picked] = (location.hash.slice(1) || saved).split("/");
   if (view !== "calendar" && view !== "list") view = FIRST_VIEW;
-  if (!ALL.some(x => x.cat === cat)) cat = "all";
+  let chosenCats = new Set((picked || "").split("+").filter(k => used.includes(k))); // empty = all
   let shift = 0, from = 0, live = [];
 
-  const chosen = () => ALL.filter(x => cat === "all" || x.cat === cat);
+  const chosen = () => ALL.filter(x => !chosenCats.size || chosenCats.has(x.cat));
   const ahead = list => list.filter(x => !(x.e < today()));
 
   function dateText(x, short) {
@@ -301,7 +306,7 @@
   function listView() {
     const out = [];
     let items = ahead(chosen()), room = LIST_ROWS;
-    if (cat === "all") {
+    if (chosenCats.size !== 1) {
       // Key projects stay pinned at the top
       const top = items.filter(x => x.cat === "key").slice(0, 3);
       if (top.length) {
@@ -310,7 +315,7 @@
         room -= top.length;
       }
       out.push(el("h2", "", "Coming up"));
-    } else out.push(el("h2", "", CATS[cat].title));
+    } else out.push(el("h2", "", CATS[[...chosenCats][0]].title));
     if (from >= items.length) from = 0;
     out.push(...items.slice(from, from + room).map(x => row(x)));
     if (!items.length) out.push(el("div", "none", "No dates added yet"));
@@ -328,14 +333,21 @@
   }
 
   function go(v, c) {
-    view = v; cat = c; from = 0;
-    history.replaceState(null, "", "#" + view + "/" + cat);
+    view = v; from = 0;
+    if (c === "all") chosenCats.clear();
+    else if (c) {
+      if (!chosenCats.delete(c)) chosenCats.add(c);
+      if (chosenCats.size === used.length) chosenCats.clear(); // everything picked = All
+    }
+    const state = view + "/" + (used.filter(k => chosenCats.has(k)).join("+") || "all");
+    history.replaceState(null, "", "#" + state);
+    try { localStorage.setItem("countdown-view", state); } catch (e) { /* storage blocked */ }
     draw();
   }
   const viewBtns = {}, catBtns = {};
   for (const [id, label] of [["calendar", "Calendar"], ["list", "List"]])
-    $("views").append(viewBtns[id] = button(label, () => go(id, cat)));
-  for (const [id, label] of [["all", "All"], ...Object.entries(CATS).filter(([k]) => ALL.some(x => x.cat === k)).map(([k, c]) => [k, c.label])]) {
+    $("views").append(viewBtns[id] = button(label, () => go(id)));
+  for (const [id, label] of [["all", "All"], ...used.map(k => [k, CATS[k].label])]) {
     const b = catBtns[id] = button(label, () => go(view, id));
     if (id !== "all") b.prepend(dot(id));
     $("cats").append(b);
@@ -345,7 +357,7 @@
     const n = new Date(today());
     $("today").textContent = WD[n.getUTCDay()] + ", " + n.getUTCDate() + " " + MONTH[n.getUTCMonth()] + " " + n.getUTCFullYear();
     for (const id in viewBtns) viewBtns[id].setAttribute("aria-pressed", id === view);
-    for (const id in catBtns) catBtns[id].setAttribute("aria-pressed", id === cat);
+    for (const id in catBtns) catBtns[id].setAttribute("aria-pressed", id === "all" ? !chosenCats.size : chosenCats.has(id));
     live = [];
     $("view").replaceChildren(...(view === "list" ? listView() : calendarView()));
   }
