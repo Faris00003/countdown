@@ -17,80 +17,115 @@
   }
   /* Sits on the right so the logo and desktop icons stay clear */
   main {
-    width: 53vw; height: 86vh; padding: 2.6vh 2vw;
-    background: rgba(0, 32, 45, .94);
+    width: 50vw; height: 86vh; padding: 3.6vh 2.4vw 3vh;
+    background: #00202d;
     display: flex; flex-direction: column;
   }
-  #today { font-size: 2.2vh; color: #b5cdd6; }
-
-  /* Category buttons */
-  #tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6vw; margin: 1.8vh 0 2.4vh; }
-  #tabs button {
-    font: 600 2vh "Segoe UI", system-ui, sans-serif; color: #f3f6f4; cursor: pointer;
-    background: rgba(255,255,255,.09); border: 0; border-radius: 4px; padding: 1.3vh .4vw;
-  }
-  #tabs button:hover { background: rgba(255,255,255,.18); }
-  #tabs button[aria-pressed="true"] { background: #d9ac2a; color: #002f41; }
+  button { font-family: inherit; color: #a9c3cd; cursor: pointer; border: 0; background: none; }
+  button:hover { color: #fff; }
   button:focus-visible, a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
+  header { display: flex; justify-content: space-between; align-items: center; }
+  #today { font-size: 2.6vh; font-weight: 600; }
+  #views { display: flex; background: rgba(255,255,255,.08); border-radius: 4px; }
+  #views button { font-size: 1.8vh; padding: .9vh 1.3vw; border-radius: 4px; }
+  #views button[aria-pressed="true"] { background: #d9ac2a; color: #002f41; font-weight: 600; }
+
+  /* Category filter */
+  #cats { display: flex; gap: 1.6vw; margin: 2.2vh 0 3vh; }
+  #cats button { font-size: 1.75vh; padding: .3vh 0; white-space: nowrap; }
+  #cats button[aria-pressed="true"] { color: #fff; font-weight: 600; box-shadow: 0 .3vh 0 #d9ac2a; }
+  .dot { display: inline-block; width: 1vh; height: 1vh; border-radius: 50%; background: var(--c); margin-right: .7vh; }
+
   #view { flex: 1; min-height: 0; overflow: hidden; }
-  .more {
-    font: 600 1.8vh "Segoe UI", system-ui, sans-serif; color: #f3f6f4; cursor: pointer; margin-top: .6vh;
-    background: rgba(255,255,255,.12); border: 0; border-radius: 4px; padding: 1vh 1vw;
-  }
-  .more:hover { background: rgba(255,255,255,.22); }
-  h2 { font-size: 2.3vh; font-weight: 600; color: #e6bd45; margin-bottom: .8vh; }
-  .row + h2, .none + h2 { margin-top: 2.6vh; }
-  .none { font-size: 2vh; color: #b5cdd6; padding: 1vh 0; }
+  h2 { font-size: 1.9vh; font-weight: 600; color: #a9c3cd; margin-bottom: .8vh; }
+  .row + h2 { margin-top: 3vh; }
+  .none { font-size: 1.8vh; color: #a9c3cd; padding: 1vh 0; }
 
-  .row {
-    display: flex; justify-content: space-between; align-items: center; gap: 1.5vw;
-    padding: 1vh 0; border-top: 1px solid rgba(255,255,255,.16);
-  }
-  .info { min-width: 0; }
-  .name { font-size: 2.3vh; font-weight: 600; line-height: 1.25; }
-  .date { font-size: 1.8vh; color: #b5cdd6; margin-top: .2vh; }
-  .left { flex: none; font-size: 1.9vh; white-space: nowrap; text-align: right; }
-  .left b { font-size: 4vh; line-height: 1; font-variant-numeric: tabular-nums; }
-  .left .sm { font-size: 2.8vh; }
-  .soon .left { color: #ffc65c; }
-  .now .left { color: #6fdcae; font-weight: 600; font-size: 2.3vh; }
+  /* Calendar */
+  .bar { display: flex; align-items: center; gap: .3vw; margin-bottom: 1vh; }
+  .bar h2 { flex: 1; margin: 0; font-size: 2.2vh; color: #fff; }
+  .bar button { font-size: 1.7vh; padding: .4vh .7vw; }
+  .bar .arrow { font-size: 2.6vh; line-height: 1; }
+  .more { font-size: 1.75vh; padding: 1.4vh 0; }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 2.4vh; text-align: center; }
+  .wd { font-size: 1.5vh; color: #a9c3cd; padding-bottom: .6vh; }
+  .cell { height: 5.2vh; display: flex; flex-direction: column; align-items: center; gap: .4vh; font-size: 1.85vh; font-variant-numeric: tabular-nums; }
+  .cell span { width: 3.5vh; height: 3.5vh; line-height: 3.5vh; border-radius: 50%; }
+  .cell.past { color: #7d98a3; }
+  .cell.now span { background: #d9ac2a; color: #002f41; font-weight: 700; }
+  .marks { display: flex; gap: .4vh; }
+  .marks i { width: .9vh; height: .9vh; border-radius: 50%; background: var(--c); }
+  .cell.past .marks { opacity: .5; }
 
-  #links { display: flex; flex-wrap: wrap; align-items: baseline; gap: .6vh 1.4vw; font-size: 1.8vh; padding-top: 1.4vh; color: #b5cdd6; }
-  #links a { color: #f0c654; font-weight: 600; }
+  .cell.off span { box-shadow: inset 0 0 0 .2vh #a9c3cd; }
+  .hol { font-size: 1.7vh; line-height: 1.5; color: #a9c3cd; margin-bottom: 1.2vh; }
+  .row + .hol { margin-top: 2.4vh; }
+  .ring { display: inline-block; width: 1.4vh; height: 1.4vh; border-radius: 50%; border: .2vh solid #a9c3cd; margin-right: .8vh; vertical-align: -.1vh; }
+
+  /* Rows */
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 1.2vw; padding: 1.15vh 0; }
+  .info { min-width: 0; display: flex; align-items: baseline; }
+  .info .dot { flex: none; margin-right: 1.2vh; }
+  .txt { min-width: 0; }
+  .name { font-size: 2.1vh; font-weight: 600; line-height: 1.25; }
+  .date { font-size: 1.7vh; color: #a9c3cd; margin-top: .3vh; }
+  .left { flex: none; font-size: 1.9vh; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .left b { font-size: 2.4vh; }
+  .left .clock { display: inline-block; width: 9.4vh; text-align: right; color: #a9c3cd; }
+  .soon .left, .soon .left .clock { color: #ffc65c; }
+  /* One-line rows under the calendar */
+  .slim .row { padding: .75vh 0; }
+  .slim .txt { display: flex; align-items: baseline; }
+  .slim .name { font-size: 1.9vh; order: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .slim .date { flex: 0 0 9vh; margin: 0; }
+  .slim .left b { font-size: 1.9vh; }
+  .slim .left { font-size: 1.75vh; }
+
+  #links { display: flex; flex-wrap: wrap; gap: .6vh 1.6vw; font-size: 1.7vh; padding-top: 1vh; }
+  #links a { color: #a9c3cd; }
+  #links a:hover { color: #fff; }
 </style>
 </head>
 <body>
 <main>
-  <div id="today"></div>
-  <nav id="tabs" aria-label="Categories"></nav>
+  <header><div id="today"></div><nav id="views" aria-label="View"></nav></header>
+  <nav id="cats" aria-label="Categories"></nav>
   <div id="view"></div>
-  <nav id="links" aria-label="Quick links">Quick links:</nav>
+  <nav id="links" aria-label="Quick links"></nav>
 </main>
 <script>
   // ============ EDIT YOUR DATES HERE ============
-  // This page is public: keep names general.
+  // If this page is online, ANYONE can read these names. Keep them general.
+  //
+  // cat:  "key"         key projects: has a lead and needs management attention
+  //       "team"        day-to-day team deadlines
+  //       "event"       our own events
+  //       "forum"       meetings and forums with other agencies
+  //
   // One day:       start: "2027-02-23"
   // Several days:  start: "2027-02-11", end: "2027-02-14"
-  // With a time:   start: "2027-02-11T09:00"  (otherwise it counts to midnight)
+  // With a time:   start: "2027-02-11T09:00"
   // Month only:    start: "2027-06"
   // Not confirmed: add  tbc: true
-  // Finished items disappear by themselves.
+  //
+  // With no time given, key project and team deadlines count to the END of the
+  // day. Everything else counts to the START of the day.
 
-  const EVENTS = [
-    { name: "Brunei MSME Festival: Ramadhan Edition", start: "2027-02-11", end: "2027-02-14", place: "Setia Point" },
-    { name: "Brunei Startup Summit", start: "2027-04-27", end: "2027-04-28" }
+  const ITEMS = [
+    { cat: "key", name: "Strategy paper", start: "2027-01-05" },
+    { cat: "key", name: "Proposal submission", start: "2027-01-15" },
+
+    { cat: "event", name: "Brunei MSME Festival: Ramadhan Edition", start: "2027-02-11", end: "2027-02-14", place: "Setia Point" },
+    { cat: "event", name: "Brunei Startup Summit", start: "2027-04-27", end: "2027-04-28" }
   ];
 
-  const FORUMS = [
-    // { name: "Forum name", start: "2027-01-20", place: "Agency name" },
-  ];
-
-  // From the Ministry of Religious Affairs 2027 calendar.
-  // tbc = may move by a day, depending on the moon sighting
-  const NATIONAL = [
-    { name: "Christmas Day", start: "2026-12-25" },
+  // Public holidays: ringed on the calendar, with no countdown.
+  // From the Ministry of Religious Affairs 2027 calendar, including replacement days off.
+  // tbc = please confirm (moon sighting, or replacement day not clearly printed)
+  const HOLIDAYS = [
     { name: "New Year's Day", start: "2027-01-01" },
+    { name: "New Year replacement day", start: "2027-01-02", tbc: true },
     { name: "Isra' and Mi'raj", start: "2027-01-06" },
     { name: "Chinese New Year", start: "2027-02-06" },
     { name: "First day of Ramadhan", start: "2027-02-08", tbc: true },
@@ -98,11 +133,12 @@
     { name: "Nuzul Al-Qur'an", start: "2027-02-24", tbc: true },
     { name: "Hari Raya Aidilfitri", start: "2027-03-10", end: "2027-03-13", tbc: true },
     { name: "Hari Raya Aidiladha", start: "2027-05-17", tbc: true },
-    { name: "Royal Brunei Armed Forces Day", start: "2027-05-31" },
-    { name: "Islamic New Year (1 Muharram)", start: "2027-06-06", tbc: true },
+    { name: "Armed Forces Day", start: "2027-05-31" },
+    { name: "Islamic New Year", start: "2027-06-06", end: "2027-06-07", tbc: true },
     { name: "His Majesty's Birthday", start: "2027-07-15" },
-    { name: "Prophet Muhammad's Birthday", start: "2027-08-15", tbc: true },
-    { name: "Christmas Day", start: "2027-12-25" }
+    { name: "Prophet Muhammad's Birthday", start: "2027-08-15", end: "2027-08-16", tbc: true },
+    { name: "Christmas Day", start: "2027-12-25" },
+    { name: "Isra' and Mi'raj", start: "2027-12-26", end: "2027-12-27", tbc: true }
   ];
 
   // Quick links: only use links that ask people to sign in
@@ -110,14 +146,22 @@
     { name: "DARe Performance", url: "https://darebn.sharepoint.com/:x:/r/sites/EnterpriseDevelopment-EDProcessGovernanceandPerformanceManagement/_layouts/15/Doc.aspx?sourcedoc=%7B2ACBD01F-33FC-492C-8408-B8046B33F3AB%7D&action=default" }
   ];
 
-  const SOON_DAYS = 14; // turns yellow when this many days or fewer are left
-  const MAX_ROWS = 7; // most rows on the Events, Forums and National pages
+  const FIRST_VIEW = "calendar"; // "calendar" or "list"
+  const SOON_DAYS = 7;           // deadlines turn yellow when this many days or fewer are left
   // ==============================================
 
+  const CATS = {
+    key:        { label: "Key Projects", title: "Key Projects", color: "#ff8652", deadline: true },
+    team:       { label: "Team Tasks", title: "Team deadlines",             color: "#4fc4c6", deadline: true },
+    event:      { label: "Events",     title: "Our events",                 color: "#f0c654" },
+    forum:      { label: "Forums",     title: "Forums with other agencies", color: "#5fd08f" }
+  };
+  const LIST_ROWS = 6, CAL_ROWS = 5;
   const DAY = 86400000;
   const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const MONTH = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   const WD = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  const $ = id => document.getElementById(id);
   // Dates are handled as whole days in Brunei time (UTC+8)
   const today = () => Math.floor((Date.now() + 8 * 3600000) / DAY) * DAY;
   const el = (tag, cls, text) => {
@@ -126,55 +170,75 @@
     if (text != null) e.textContent = text;
     return e;
   };
+  const button = (text, onclick, cls) => {
+    const b = el("button", cls, text);
+    b.type = "button"; b.onclick = onclick;
+    return b;
+  };
+  const dot = cat => { const d = el("span", "dot"); d.style.setProperty("--c", CATS[cat].color); return d; };
 
-  function read(x) {
+  const ALL = ITEMS.map(x => {
+    const cat = CATS[x.cat] ? x.cat : "event", deadline = !!CATS[cat].deadline;
     const monthOnly = /^\d{4}-\d{2}$/.test(x.start);
     const [day, time] = x.start.split("T");
     const [y, m] = day.split("-").map(Number);
     const s = monthOnly ? Date.UTC(y, m - 1, 1) : Date.parse(day + "T00:00:00Z");
     const e = monthOnly ? Date.UTC(y, m, 0) : x.end ? Date.parse(x.end.slice(0, 10) + "T00:00:00Z") : s;
-    const at = Date.parse(day + "T" + (time || "00:00") + ":00+08:00"); // exact start, Brunei time
-    return { ...x, monthOnly, time, s, e, at };
-  }
-  const upcoming = list => list.map(read).filter(x => !(x.e < today())).sort((a, b) => a.s - b.s);
+    let at = Date.parse(day + "T" + (time || "00:00") + ":00+08:00");
+    if (deadline && !time) at += DAY;
+    return { ...x, cat, deadline, monthOnly, time, s, e, at };
+  }).sort((a, b) => a.s - b.s);
 
-  function dateText(x) {
+  const OFF = HOLIDAYS.map(h => ({ ...h, s: Date.parse(h.start + "T00:00:00Z"), e: Date.parse((h.end || h.start) + "T00:00:00Z") }))
+    .sort((a, b) => a.s - b.s);
+  const holidayText = h => dateText(h, true) + " " + h.name + (h.tbc ? " (TBC)" : "");
+
+  // What is on screen
+  let [view, cat] = location.hash.slice(1).split("/");
+  if (view !== "calendar" && view !== "list") view = FIRST_VIEW;
+  if (!ALL.some(x => x.cat === cat)) cat = "all";
+  let shift = 0, from = 0, live = [];
+
+  const chosen = () => ALL.filter(x => cat === "all" || x.cat === cat);
+  const ahead = list => list.filter(x => !(x.e < today()));
+
+  function dateText(x, short) {
     if (isNaN(x.s) || isNaN(x.e)) return "Check this date";
     const a = new Date(x.s), b = new Date(x.e);
+    if (short) {
+      if (x.monthOnly) return "TBC";
+      return x.s === x.e ? WD[a.getUTCDay()] + " " + a.getUTCDate()
+        : a.getUTCDate() + "\u2013" + b.getUTCDate() + (a.getUTCMonth() === b.getUTCMonth() ? "" : " " + MON[b.getUTCMonth()]);
+    }
     const my = d => MON[d.getUTCMonth()] + " " + d.getUTCFullYear();
     let t;
     if (x.monthOnly) t = MONTH[a.getUTCMonth()] + " " + a.getUTCFullYear();
     else if (x.s === x.e) t = WD[a.getUTCDay()] + " " + a.getUTCDate() + " " + my(a);
     else if (my(a) === my(b)) t = a.getUTCDate() + "\u2013" + b.getUTCDate() + " " + my(a);
     else t = a.getUTCDate() + " " + my(a) + " \u2013 " + b.getUTCDate() + " " + my(b);
-    return t + (x.time ? ", " + x.time : "") + (x.place ? ", " + x.place : "") + (x.tbc ? " (TBC)" : "");
+    return (x.deadline ? "Due " : "") + t + (x.time ? ", " + x.time : "") + (x.place ? ", " + x.place : "") + (x.tbc ? " (TBC)" : "");
   }
 
-  let live = []; // the countdowns on screen, refreshed every second
-
-  function row(x) {
-    const r = el("div", "row"), info = el("div", "info"), left = el("div", "left");
-    info.append(el("div", "name", x.name), el("div", "date", dateText(x)));
+  function row(x, short) {
+    const r = el("div", "row"), info = el("div", "info"), txt = el("div", "txt"), left = el("div", "left");
+    txt.append(el("div", "name", x.name), el("div", "date", dateText(x, short)));
+    info.append(dot(x.cat), txt);
     r.append(info, left);
-    let shown;
     const update = () => {
-      const mins = Math.ceil((x.at - Date.now()) / 60000);
-      if (mins === shown) return;
-      shown = mins;
+      const sec = Math.ceil((x.at - Date.now()) / 1000);
       r.className = "row";
       if (x.monthOnly) {
         const n = new Date(today()), d = new Date(x.s);
         const m = (d.getUTCFullYear() - n.getUTCFullYear()) * 12 + d.getUTCMonth() - n.getUTCMonth();
         left.replaceChildren(...(m <= 0 ? ["This month"] : ["about ", el("b", "", m), m === 1 ? " month" : " months"]));
-      } else if (mins <= 0) {
+      } else if (sec <= 0) {
         r.classList.add("now");
-        left.textContent = x.s === x.e ? "Today" : "On now";
-      } else if (!isNaN(mins)) {
-        if (mins <= SOON_DAYS * 1440) r.classList.add("soon");
-        const d = Math.floor(mins / 1440), h = Math.floor(mins % 1440 / 60), out = [];
+        left.textContent = x.deadline ? "Due today" : x.s === x.e ? "Today" : "On now";
+      } else if (!isNaN(sec)) {
+        if (x.deadline && sec <= SOON_DAYS * 86400) r.classList.add("soon");
+        const d = Math.floor(sec / 86400), out = [], two = n => String(n).padStart(2, "0");
         if (d) out.push(el("b", "", d), d === 1 ? " day " : " days ");
-        if (d || h) out.push(el("b", "sm", h), " h ");
-        out.push(el("b", "sm", mins % 60), " min");
+        out.push(el("span", "clock", two(Math.floor(sec % 86400 / 3600)) + ":" + two(Math.floor(sec % 3600 / 60)) + ":" + two(sec % 60)));
         left.replaceChildren(...out);
       }
     };
@@ -183,67 +247,105 @@
     return r;
   }
 
-  function group(title, items, max, empty) {
-    const out = [el("h2", "", title), ...items.slice(0, max).map(row)];
-    if (!items.length) out.push(el("div", "none", empty));
-    if (items.length > max) out.push(el("div", "none", "+ " + (items.length - max) + " more"));
-    return out;
+  function calendarView() {
+    const t = today(), n = new Date(t);
+    const a = Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + shift, 1);
+    const b = Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + shift + 1, 0);
+    const first = new Date(a), items = chosen().filter(x => x.s <= b && x.e >= a);
+
+    const bar = el("div", "bar");
+    bar.append(el("h2", "", MONTH[first.getUTCMonth()] + " " + first.getUTCFullYear()));
+    if (shift) bar.append(button("This month", () => { shift = 0; draw(); }));
+    const prev = button("\u2039", () => { shift--; draw(); }, "arrow"), next = button("\u203A", () => { shift++; draw(); }, "arrow");
+    prev.setAttribute("aria-label", "Previous month"); next.setAttribute("aria-label", "Next month");
+    bar.append(prev, next);
+
+    const grid = el("div", "grid");
+    for (const w of WD) grid.append(el("div", "wd", w));
+    for (let i = 0; i < first.getUTCDay(); i++) grid.append(el("div", "cell empty"));
+    for (let d = a; d <= b; d += DAY) {
+      const c = el("div", "cell" + (d === t ? " now" : d < t ? " past" : ""));
+      c.append(el("span", "", new Date(d).getUTCDate()));
+      const on = items.filter(x => !x.monthOnly && x.s <= d && x.e >= d), marks = el("div", "marks");
+      for (const x of on) { const i = el("i"); i.style.setProperty("--c", CATS[x.cat].color); marks.append(i); }
+      const off = OFF.filter(h => h.s <= d && h.e >= d);
+      if (off.length) c.classList.add("off");
+      if (on.length || off.length) c.title = [...off, ...on].map(x => x.name).join(", ");
+      c.append(marks);
+      grid.append(c);
+    }
+
+    const list = el("div", "slim"), up = ahead(items);
+    // If the month is busy, key projects are never the ones left out
+    let show = up;
+    if (up.length > CAL_ROWS) {
+      const pick = new Set([...up].sort((p, q) => (q.cat === "key") - (p.cat === "key") || p.s - q.s).slice(0, CAL_ROWS - 1));
+      show = up.filter(x => pick.has(x));
+    }
+    list.append(...show.map(x => row(x, true)));
+    if (up.length > show.length) list.append(el("div", "none", "+ " + (up.length - show.length) + " more in List view"));
+    if (!up.length) list.append(el("div", "none", items.length ? "Nothing left this month" : "Nothing scheduled"));
+    const off = OFF.filter(h => h.s <= b && h.e >= a), note = el("p", "hol");
+    if (off.length) note.append(el("span", "ring"), "Holidays: " + off.map(holidayText).join(", "));
+    return [bar, grid, note, list];
   }
 
-  // Long lists get a button to see the rest
-  let from = 0;
-  function paged(title, list) {
-    const items = upcoming(list);
+  function listView() {
+    const out = [];
+    let items = ahead(chosen()), room = LIST_ROWS;
+    if (cat === "all") {
+      // Key projects stay pinned at the top
+      const top = items.filter(x => x.cat === "key").slice(0, 3);
+      if (top.length) {
+        out.push(el("h2", "", CATS.key.title), ...top.map(x => row(x)));
+        items = items.filter(x => !top.includes(x));
+        room -= top.length;
+      }
+      out.push(el("h2", "", "Coming up"));
+    } else out.push(el("h2", "", CATS[cat].title));
     if (from >= items.length) from = 0;
-    const out = group(title, items.slice(from, from + MAX_ROWS), MAX_ROWS, "No dates added yet");
-    if (items.length > MAX_ROWS) {
-      const last = from + MAX_ROWS >= items.length;
-      const b = el("button", "more", last ? "Back to first" : "Next page");
-      b.type = "button";
-      b.onclick = () => { from = last ? 0 : from + MAX_ROWS; draw(); };
-      out.push(b);
+    out.push(...items.slice(from, from + room).map(x => row(x)));
+    if (!items.length) out.push(el("div", "none", "No dates added yet"));
+    if (items.length > room) {
+      const last = from + room >= items.length;
+      out.push(button(last ? "Back to first" : "Next page", () => { from = last ? 0 : from + room; draw(); }, "more"));
+    }
+    const next = OFF.find(h => h.e >= today());
+    if (next) {
+      const note = el("p", "hol");
+      note.append(el("span", "ring"), "Next holiday: " + next.name + ", " + dateText(next));
+      out.push(note);
     }
     return out;
   }
 
-  function month(offset, label) {
-    const n = new Date(today());
-    const a = Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + offset, 1);
-    const b = Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + offset + 1, 0);
-    const d = new Date(a);
-    const items = upcoming([...EVENTS, ...FORUMS, ...NATIONAL]).filter(x => x.s <= b && x.e >= a);
-    return group(label + ": " + MONTH[d.getUTCMonth()] + " " + d.getUTCFullYear(), items, 3, "Nothing else scheduled");
+  function go(v, c) {
+    view = v; cat = c; from = 0;
+    history.replaceState(null, "", "#" + view + "/" + cat);
+    draw();
   }
-
-  // The buttons, and what each one shows
-  const PAGES = {
-    general:  ["General",  () => [...month(0, "This month"), ...month(1, "Next month")]],
-    events:   ["Events",   () => paged("Our events", EVENTS)],
-    forums:   ["Forums",   () => paged("Forums with other agencies", FORUMS)],
-    national: ["National", () => paged("Brunei national events", NATIONAL)]
-  };
-  let page = Object.hasOwn(PAGES, location.hash.slice(1)) ? location.hash.slice(1) : "general";
-  const tabs = {};
-  for (const id in PAGES) {
-    const b = tabs[id] = el("button", "", PAGES[id][0]);
-    b.type = "button";
-    b.onclick = () => { page = id; from = 0; history.replaceState(null, "", "#" + id); draw(); };
-    document.getElementById("tabs").append(b);
+  const viewBtns = {}, catBtns = {};
+  for (const [id, label] of [["calendar", "Calendar"], ["list", "List"]])
+    $("views").append(viewBtns[id] = button(label, () => go(id, cat)));
+  for (const [id, label] of [["all", "All"], ...Object.entries(CATS).filter(([k]) => ALL.some(x => x.cat === k)).map(([k, c]) => [k, c.label])]) {
+    const b = catBtns[id] = button(label, () => go(view, id));
+    if (id !== "all") b.prepend(dot(id));
+    $("cats").append(b);
   }
 
   function draw() {
     const n = new Date(today());
-    document.getElementById("today").textContent =
-      WD[n.getUTCDay()] + ", " + n.getUTCDate() + " " + MONTH[n.getUTCMonth()] + " " + n.getUTCFullYear();
-    for (const id in tabs) tabs[id].setAttribute("aria-pressed", id === page);
+    $("today").textContent = WD[n.getUTCDay()] + ", " + n.getUTCDate() + " " + MONTH[n.getUTCMonth()] + " " + n.getUTCFullYear();
+    for (const id in viewBtns) viewBtns[id].setAttribute("aria-pressed", id === view);
+    for (const id in catBtns) catBtns[id].setAttribute("aria-pressed", id === cat);
     live = [];
-    document.getElementById("view").replaceChildren(...PAGES[page][1]());
+    $("view").replaceChildren(...(view === "list" ? listView() : calendarView()));
   }
 
   for (const l of LINKS) {
     const a = el("a", "", l.name);
     a.href = l.url; a.target = "_blank"; a.rel = "noopener noreferrer";
-    document.getElementById("links").append(a);
+    $("links").append(a);
   }
   draw();
   let last = today();
