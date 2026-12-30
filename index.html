@@ -34,6 +34,7 @@
   /* Category filter */
   #cats { display: flex; gap: 1.6vw; margin: 2vh 0 2.4vh; }
   #cats button { font-size: 1.75vh; padding: .3vh 0; white-space: nowrap; }
+  #cats button[aria-pressed="false"] .dot { opacity: .35; }
   #cats button[aria-pressed="true"] { color: #fff; font-weight: 600; box-shadow: 0 .3vh 0 #d9ac2a; }
   .dot { display: inline-block; width: 1vh; height: 1vh; border-radius: 50%; background: var(--c); margin-right: .7vh; }
 
@@ -209,10 +210,11 @@
   try { saved = localStorage.getItem("countdown-view") || ""; } catch (e) { /* storage blocked */ }
   let [view, picked] = (location.hash.slice(1) || saved).split("/");
   if (view !== "calendar" && view !== "list") view = FIRST_VIEW;
-  let chosenCats = new Set((picked || "").split("+").filter(k => used.includes(k))); // empty = all
+  let chosenCats = new Set((picked || "").split("+").filter(k => used.includes(k)));
+  if (!chosenCats.size) chosenCats = new Set(used); // everything on to start
   let shift = 0, from = 0, live = [];
 
-  const chosen = () => ALL.filter(x => !chosenCats.size || chosenCats.has(x.cat));
+  const chosen = () => ALL.filter(x => chosenCats.has(x.cat));
   const ahead = list => list.filter(x => !(x.e < today()));
 
   function dateText(x, short) {
@@ -334,12 +336,9 @@
 
   function go(v, c) {
     view = v; from = 0;
-    if (c === "all") chosenCats.clear();
-    else if (c) {
-      if (!chosenCats.delete(c)) chosenCats.add(c);
-      if (chosenCats.size === used.length) chosenCats.clear(); // everything picked = All
-    }
-    const state = view + "/" + (used.filter(k => chosenCats.has(k)).join("+") || "all");
+    if (c && !chosenCats.has(c)) chosenCats.add(c);
+    else if (c && chosenCats.size > 1) chosenCats.delete(c); // the last one always stays on
+    const state = view + "/" + (chosenCats.size === used.length ? "all" : used.filter(k => chosenCats.has(k)).join("+"));
     history.replaceState(null, "", "#" + state);
     try { localStorage.setItem("countdown-view", state); } catch (e) { /* storage blocked */ }
     draw();
@@ -347,9 +346,9 @@
   const viewBtns = {}, catBtns = {};
   for (const [id, label] of [["calendar", "Calendar"], ["list", "List"]])
     $("views").append(viewBtns[id] = button(label, () => go(id)));
-  for (const [id, label] of [["all", "All"], ...used.map(k => [k, CATS[k].label])]) {
+  for (const [id, label] of used.map(k => [k, CATS[k].label])) {
     const b = catBtns[id] = button(label, () => go(view, id));
-    if (id !== "all") b.prepend(dot(id));
+    b.prepend(dot(id));
     $("cats").append(b);
   }
 
@@ -357,7 +356,7 @@
     const n = new Date(today());
     $("today").textContent = WD[n.getUTCDay()] + ", " + n.getUTCDate() + " " + MONTH[n.getUTCMonth()] + " " + n.getUTCFullYear();
     for (const id in viewBtns) viewBtns[id].setAttribute("aria-pressed", id === view);
-    for (const id in catBtns) catBtns[id].setAttribute("aria-pressed", id === "all" ? !chosenCats.size : chosenCats.has(id));
+    for (const id in catBtns) catBtns[id].setAttribute("aria-pressed", chosenCats.has(id));
     live = [];
     $("view").replaceChildren(...(view === "list" ? listView() : calendarView()));
   }
