@@ -39,7 +39,7 @@
 
   #view { flex: 1; min-height: 0; overflow: hidden; }
   h2 { font-size: 1.9vh; font-weight: 600; color: #a9c3cd; margin-bottom: .8vh; }
-  .row + h2 { margin-top: 3vh; }
+  .row + h2 { margin-top: 2.2vh; }
   .none { font-size: 1.8vh; color: #a9c3cd; padding: 1vh 0; }
 
   /* Calendar */
@@ -60,11 +60,11 @@
 
   .cell.off span { box-shadow: inset 0 0 0 .2vh #a9c3cd; }
   .hol { font-size: 1.7vh; line-height: 1.5; color: #a9c3cd; margin-bottom: 1.2vh; }
-  .row + .hol { margin-top: 2.4vh; }
+  .row + .hol { margin-top: 1.6vh; }
   .ring { display: inline-block; width: 1.4vh; height: 1.4vh; border-radius: 50%; border: .2vh solid #a9c3cd; margin-right: .8vh; vertical-align: -.1vh; }
 
   /* Rows */
-  .row { display: flex; justify-content: space-between; align-items: center; gap: 1.2vw; padding: 1.15vh 0; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 1.2vw; padding: .85vh 0; }
   .info { min-width: 0; display: flex; align-items: baseline; }
   .info .dot { flex: none; margin-right: 1.2vh; }
   .txt { min-width: 0; }
@@ -118,7 +118,9 @@
 
     { cat: "event", name: "Brunei MSME Festival: Ramadhan Edition", start: "2027-02-11", end: "2027-02-14", place: "Setia Point" },
     { cat: "event", name: "Brunei Startup Summit", start: "2027-04-27", end: "2027-04-28" },
-    { cat: "event", name: "Proudly Brunei Business Awards 2027: Award Ceremony", start: "2027-06", tbc: true }
+    { cat: "event", name: "Proudly Brunei Business Awards 2027: Award Ceremony", start: "2027-06", tbc: true },
+    { cat: "event", name: "Youth Opportunities Unlocked", start: "2027-08", tbc: true },
+    { cat: "event", name: "Enterprise Growth Connect", start: "2027-10-19", end: "2027-10-20", tbc: true }
   ];
 
   // Public holidays: ringed on the calendar, with no countdown.
@@ -157,7 +159,7 @@
     event:      { label: "Events",     title: "Our events",                 color: "#f0c654" },
     forum:      { label: "Forums",     title: "Forums with other agencies", color: "#5fd08f" }
   };
-  const LIST_ROWS = 6, CAL_ROWS = 5;
+  const LIST_ROWS = 7, CAL_ROWS = 5;
   const DAY = 86400000;
   const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const MONTH = ["January","February","March","April","May","June","July","August","September","October","November","December"];
