@@ -86,6 +86,9 @@
   #links { display: flex; flex-wrap: wrap; gap: .6vh 1.6vw; font-size: 1.7vh; padding-top: 1vh; }
   #links a { color: #a9c3cd; }
   #links a:hover { color: #fff; }
+  #music { margin-left: auto; font-size: 1.7vh; padding: 0; }
+  /* Music player, under the logo */
+  #player { position: fixed; left: 14.3vw; top: 67vh; width: 25.2vw; min-width: 300px; height: 152px; border: 0; border-radius: 12px; }
 </style>
 </head>
 <body>
@@ -153,6 +156,10 @@
   const LINKS = [
     { name: "DARe Scorecard 26/27", url: "https://darebn.sharepoint.com/:x:/s/KPIUpdates/IQA6hxyMN1pPSL3EscqpsQu8AQ8TsdCtAaXkHKw4urVLYEE" }
   ];
+
+  // Music button: opens Spotify's own player. To change artist, swap the code after "artist/"
+  // with the one from that artist's Spotify link. To remove the button, use  const MUSIC = null;
+  const MUSIC = { name: "Boyz II Men", url: "https://open.spotify.com/embed/artist/6O74knDqdv3XaWtkII7Xjp?theme=0" };
 
   const FIRST_VIEW = "calendar"; // "calendar" or "list"
   const SOON_DAYS = 7;           // deadlines turn yellow when this many days or fewer are left
@@ -366,6 +373,24 @@
     a.href = l.url; a.target = "_blank"; a.rel = "noopener noreferrer";
     $("links").append(a);
   }
+  if (MUSIC) {
+    // Nothing loads or plays until someone clicks. Closing the player stops the music.
+    let player = null;
+    const label = () => (player ? "Close music" : "\u266A " + MUSIC.name);
+    const b = button(label(), () => {
+      if (player) { player.remove(); player = null; }
+      else {
+        player = el("iframe");
+        player.id = "player"; player.title = MUSIC.name + " on Spotify"; player.src = MUSIC.url;
+        player.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+        document.body.append(player);
+      }
+      b.textContent = label();
+    });
+    b.id = "music";
+    $("links").append(b);
+  }
+
   draw();
   let last = today();
   setInterval(() => {
