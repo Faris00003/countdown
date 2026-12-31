@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Edit key dates</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 16px/1.5 "Segoe UI", system-ui, sans-serif; color: #12303b; background: #f3f6f7; }
+  .top { background: #002f41; color: #fff; }
+  .top div { max-width: 960px; margin: auto; padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  h1 { font-size: 22px; }
+  .top a { color: #f0c654; }
+  main { max-width: 960px; margin: auto; padding: 24px; }
+  .note { background: #fff3d1; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; }
+  .panel { background: #fff; border-radius: 8px; padding: 20px 24px; margin-bottom: 20px; }
+  h2 { font-size: 18px; margin-bottom: 12px; }
+  ol { padding-left: 20px; margin: 8px 0 16px; }
+  li { margin-bottom: 4px; }
+  #tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  button { font: inherit; cursor: pointer; border: 1px solid #b9c9cf; background: #fff; color: #12303b; border-radius: 6px; padding: 8px 14px; }
+  button:hover { border-color: #002f41; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.main { background: #d9ac2a; border-color: #d9ac2a; font-weight: 600; }
+  button.link { border: 0; background: none; padding: 4px 8px; text-decoration: underline; }
+  button.danger { color: #b3261e; }
+  #tabs button[aria-pressed="true"] { background: #002f41; border-color: #002f41; color: #fff; }
+  :focus-visible { outline: 3px solid #41a9b4; outline-offset: 2px; }
+  form { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px 16px; align-items: end; }
+  label { display: block; font-size: 14px; font-weight: 600; grid-column: span 2; }
+  label.wide { grid-column: span 4; }
+  label.full { grid-column: 1 / -1; }
+  label small { font-weight: 400; color: #55707a; }
+  input, select { font: inherit; width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid #9db1b9; border-radius: 6px; background: #fff; color: inherit; }
+  label.tick { font-weight: 400; font-size: 16px; display: flex; gap: 8px; align-items: center; padding-bottom: 8px; }
+  label.tick input { width: 18px; height: 18px; margin: 0; }
+  .buttons { grid-column: 1 / -1; display: flex; gap: 10px; }
+  #status { min-height: 24px; margin-bottom: 12px; font-weight: 600; }
+  #status.bad { color: #b3261e; }
+  #status.good { color: #0b6e47; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 14px; color: #55707a; padding: 6px 8px 6px 0; }
+  td { padding: 9px 8px 9px 0; border-top: 1px solid #dde6e9; vertical-align: top; overflow-wrap: anywhere; }
+  td:last-child { text-align: right; white-space: nowrap; }
+  tr.past { color: #7b929b; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 640px) { label, label.wide { grid-column: 1 / -1; } main { padding: 16px; } .panel { padding: 16px; } }
+</style>
+</head>
+<body>
+<div class="top"><div><h1>Edit key dates</h1><a href="./" target="_blank">Open the countdown</a></div></div>
+<main>
+  <p class="note"><b>The countdown is public.</b> Anyone with the link can see what you add here, so keep out confidential contract details and full staff names.</p>
+
+  <section class="panel" id="connect" hidden>
+    <h2>Connect this laptop (one time)</h2>
+    <p>To save changes, this page needs a key from your GitHub account. It works like a password for the countdown only.</p>
+    <ol>
+      <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub's new key page</a> and sign in.</li>
+      <li>Token name: <b>Countdown</b>. Expiration: choose how long it should last.</li>
+      <li>Repository access: <b>Only select repositories</b>, then pick <b>countdown</b>.</li>
+      <li>Permissions: add <b>Contents</b> and set it to <b>Read and write</b>.</li>
+      <li>Click <b>Generate token</b>, copy it, and paste it below.</li>
+    </ol>
+    <form id="keyform">
+      <label class="wide">Key <input id="key" type="password" autocomplete="off" spellcheck="false" required></label>
+      <button class="main" style="grid-column: span 2">Connect</button>
+      <label class="tick full"><input type="checkbox" id="remember"> Remember on this laptop (only if nobody else uses it)</label>
+    </form>
+  </section>
+
+  <p id="status" role="status"></p>
+  <nav id="tabs" aria-label="What to edit"></nav>
+  <section class="panel" id="editor"><h2 id="formtitle"></h2><form id="form"></form></section>
+  <section class="panel"><table><thead id="head"></thead><tbody id="body"></tbody></table><p id="empty" hidden>Nothing here yet.</p></section>
+  <p><button type="button" class="link" id="disconnect" hidden>Disconnect this laptop</button></p>
+</main>
+<script>
+  const API = "https://api.github.com/repos/Faris00003/countdown/contents/dates.json";
+  const CATS = { project: ["Projects", "#ff8652"], checkin: ["Check-ins/MBR", "#9a7fe8"], event: ["Events", "#d9ac2a"], contract: ["Contracts", "#2fae67"] };
+  const TABS = {
+    dates:     { label: "Key dates",       one: "key date" },
+    holidays:  { label: "Public holidays", one: "holiday" },
+    birthdays: { label: "Staff birthdays", one: "birthday" },
+    links:     { label: "Quick links",     one: "quick link" }
+  };
+  const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const $ = id => document.getElementById(id);
+  const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+  const KEY = "countdown-key";
+  const get = s => { try { return s.getItem(KEY); } catch (e) { return null; } };
+
+  let key = "", data = null, tab = "dates", editing = null, busy = false;
+
+  function say(text, kind = "") { $("status").textContent = text; $("status").className = kind; }
+
+  // ---------- GitHub ----------
+  class Problem extends Error {}
+  async function api(method, body) {
+    let r;
+    try {
+      r = await fetch(API + (method === "GET" ? "?ref=main&t=" + Date.now() : ""), {
+        method, cache: "no-store",
+        headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" },
+        body: body && JSON.stringify(body)
+      });
+    } catch (e) { throw new Problem("Can't reach GitHub. Check your internet, then try again."); }
+    if (r.status === 401) throw new Problem("GitHub didn't accept the key. It may have expired or been copied wrongly.");
+    if (r.status === 403 || r.status === 404) throw new Problem("This key can't change the countdown. Check it covers the countdown repository, with Contents set to Read and write.");
+    if (r.status === 409 || r.status === 422) return null; // someone else saved at the same moment
+    if (!r.ok) throw new Problem("GitHub had a problem (code " + r.status + "). Try again in a minute.");
+    return r.json();
+  }
+  const decode = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, "")), c => c.charCodeAt(0)));
+  const encode = t => { let s = ""; for (const b of new TextEncoder().encode(t)) s += String.fromCharCode(b); return btoa(s); };
+  async function latest() {
+    const f = await api("GET");
+    const d = JSON.parse(decode(f.content));
+    for (const k in TABS) d[k] = d[k] || [];
+    return { sha: f.sha, d };
+  }
+  // Every save starts from the newest version, so two people can edit without undoing each other
+  async function save(change, message) {
+    if (busy) return false;
+    busy = true; lock(); say("Saving...");
+    try {
+      for (let i = 0; i < 3; i++) {
+        const { sha, d } = await latest();
+        change(d);
+        if (await api("PUT", { message, sha, branch: "main", content: encode(JSON.stringify(d, null, 2) + "\n") })) {
+          data = d;
+          say("Saved. The countdown updates in a few minutes.", "good");
+          return true;
+        }
+      }
+      throw new Problem("Someone else is saving right now. Try again in a moment.");
+    } catch (e) {
+      say(e instanceof Problem ? e.message : "Something went wrong, so nothing was saved. Try again.", "bad");
+      return false;
+    } finally { busy = false; lock(); }
+  }
+  function lock() { document.querySelectorAll("#form button, #body button").forEach(b => b.disabled = busy || !key); }
+
+  // ---------- Form ----------
+  const field = (label, input, cls = "", hint) => el("label", { className: cls }, label, ...(hint ? [" ", el("small", { textContent: hint })] : []), input);
+  const pick = (name, options, value) => {
+    const s = el("select", { name });
+    for (const [v, t] of options) s.append(el("option", { value: v, textContent: t }));
+    if (value != null) s.value = value;
+    return s;
+  };
+  const input = (name, type, value, more = {}) => el("input", { name, type, value: value || "", ...more });
+  const tick = (name, text, on) => el("label", { className: "tick" }, el("input", { type: "checkbox", name, checked: !!on }), text);
+
+  function drawForm() {
+    const x = editing || {}, f = $("form"), out = [];
+    $("formtitle").textContent = (editing ? "Edit " : "Add a ") + TABS[tab].one;
+    if (tab === "dates" || tab === "holidays") {
+      const start = x.start || "", monthOnly = /^\d{4}-\d{2}$/.test(start), [day, time] = start.split("T");
+      const when = pick("when", [["one", "One day"], ["many", "Several days"], ...(tab === "dates" ? [["month", "Month only"]] : [])], monthOnly ? "month" : x.end ? "many" : "one");
+      if (tab === "dates") out.push(field("Category", pick("cat", Object.entries(CATS).map(([k, c]) => [k, c[0]]), x.cat || "project")));
+      out.push(field("Name", input("name", "text", x.name, { required: true, maxLength: 80 }), "wide"));
+      out.push(field("How long", when));
+      const d = field("Date", input("day", "date", monthOnly ? "" : day)), e = field("Last day", input("end", "date", x.end)), m = field("Month", input("month", "month", monthOnly ? start : "", { placeholder: "2027-06" }));
+      out.push(d, e, m);
+      const t = field("Time", input("time", "time", time), "", "(optional)");
+      if (tab === "dates") out.push(t, field("Place", input("place", "text", x.place, { maxLength: 60 }), "", "(optional)"));
+      out.push(tick("tbc", "To be confirmed (TBC)", x.tbc));
+      const show = () => {
+        const w = when.value;
+        d.hidden = m.hidden = e.hidden = false;
+        d.hidden = w === "month"; m.hidden = w !== "month"; e.hidden = w !== "many"; t.hidden = w === "month";
+        d.firstChild.data = w === "many" ? "First day" : "Date";
+        d.querySelector("input").required = w !== "month"; m.querySelector("input").required = w === "month"; e.querySelector("input").required = w === "many";
+      };
+      when.onchange = show; show();
+    } else if (tab === "birthdays") {
+      const [m, d] = (x.date || "").split("-");
+      out.push(field("First name or nickname", input("name", "text", x.name, { required: true, maxLength: 40 })),
+        field("Day", pick("d", Array.from({ length: 31 }, (_, i) => [String(i + 1).padStart(2, "0"), i + 1]), d || "01")),
+        field("Month", pick("m", MONTHS.map((n, i) => [String(i + 1).padStart(2, "0"), n]), m || "01")));
+    } else {
+      out.push(field("Name", input("name", "text", x.name, { required: true, maxLength: 40 })),
+        field("Link", input("url", "url", x.url, { required: true, placeholder: "https://" }), "wide", "(use one that asks people to sign in)"));
+    }
+    const b = el("div", { className: "buttons" }, el("button", { className: "main", textContent: editing ? "Save changes" : "Add " + TABS[tab].one }));
+    if (editing) b.append(el("button", { type: "button", textContent: "Cancel", onclick: () => { editing = null; drawForm(); } }));
+    f.replaceChildren(...out, b);
+    lock();
+  }
+
+  function readForm() {
+    const v = Object.fromEntries(new FormData($("form"))), x = {};
+    const name = (v.name || "").trim();
+    if (!name) throw new Problem("Give it a name.");
+    if (tab === "dates" || tab === "holidays") {
+      if (tab === "dates") x.cat = v.cat;
+      x.name = name;
+      if (v.when === "month") {
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(v.month)) throw new Problem("Type the month like 2027-06.");
+        x.start = v.month;
+      } else {
+        x.start = v.day + (v.time ? "T" + v.time : "");
+        if (v.when === "many") {
+          if (v.end <= v.day) throw new Problem("The last day must be after the first day.");
+          x.end = v.end;
+        }
+      }
+      if ((v.place || "").trim()) x.place = v.place.trim();
+      if (v.tbc) x.tbc = true;
+    } else if (tab === "birthdays") {
+      if (+v.d > new Date(2024, +v.m, 0).getDate()) throw new Problem(MONTHS[v.m - 1] + " doesn't have " + (+v.d) + " days.");
+      x.name = name; x.date = v.m + "-" + v.d;
+    } else {
+      const url = v.url.trim();
+      if (!/^https:\/\//.test(url)) throw new Problem("The link must start with https://");
+      x.name = name; x.url = url;
+    }
+    return x;
+  }
+
+  $("form").onsubmit = async e => {
+    e.preventDefault();
+    let x;
+    try { x = readForm(); } catch (err) { return say(err.message, "bad"); }
+    const t = tab, id = editing ? editing.id : Date.now().toString(36);
+    const was = editing;
+    const ok = await save(d => {
+      const i = d[t].findIndex(y => y.id === id);
+      if (i >= 0) d[t][i] = { id, ...x }; else d[t].push({ id, ...x });
+    }, (was ? "Edit " : "Add ") + TABS[t].one);
+    if (ok) { editing = null; draw(); }
+  };
+
+  // ---------- List ----------
+  const nice = d => { const [y, m, day] = d.split("-"); return +day + " " + MON[m - 1] + " " + y; };
+  function whenText(x) {
+    if (tab === "birthdays") { const [m, d] = x.date.split("-"); return +d + " " + MONTHS[m - 1]; }
+    if (tab === "links") return x.url.replace(/^https:\/\/([^/]+).*/, "$1");
+    if (/^\d{4}-\d{2}$/.test(x.start)) return MONTHS[x.start.slice(5) - 1] + " " + x.start.slice(0, 4) + (x.tbc ? " (TBC)" : "");
+    const [d, t] = x.start.split("T");
+    return nice(d) + (x.end ? " to " + nice(x.end) : "") + (t ? ", " + t : "") + (x.tbc ? " (TBC)" : "");
+  }
+  const now = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10); // Brunei date
+  const isPast = x => (tab === "dates" || tab === "holidays") && (x.end || x.start).slice(0, 10) < now().slice(0, (x.end || x.start).slice(0, 10).length);
+
+  function drawList() {
+    const list = [...data[tab]];
+    if (tab !== "links") list.sort((a, b) => isPast(a) - isPast(b) || (a.start || a.date).localeCompare(b.start || b.date));
+    $("head").replaceChildren(el("tr", {}, el("th", { textContent: "Name" }), el("th", { textContent: tab === "links" ? "Site" : "When" }), el("th")));
+    $("body").replaceChildren(...list.map(x => {
+      const name = el("td");
+      if (tab === "dates") {
+        const d = el("span", { className: "dot", title: CATS[x.cat] ? CATS[x.cat][0] : "" });
+        d.style.background = CATS[x.cat] ? CATS[x.cat][1] : "#999";
+        name.append(d);
+      }
+      name.append(x.name);
+      const act = el("td"), normal = () => act.replaceChildren(
+        el("button", { type: "button", className: "link", textContent: "Edit", ariaLabel: "Edit " + x.name, onclick: () => { editing = x; drawForm(); say(""); $("editor").scrollIntoView({ block: "center" }); $("form").querySelector("[name=name]").focus(); } }),
+        el("button", { type: "button", className: "link danger", textContent: "Delete", ariaLabel: "Delete " + x.name, onclick: sure }));
+      const sure = () => { act.replaceChildren(
+        el("button", { type: "button", className: "danger", textContent: "Yes, delete", onclick: async () => {
+          const t = tab;
+          if (await save(d => { d[t] = d[t].filter(y => y.id !== x.id); }, "Delete " + TABS[t].one)) { if (editing && editing.id === x.id) editing = null; draw(); }
+        } }), " ", el("button", { type: "button", textContent: "Keep", onclick: () => { normal(); lock(); } })); };
+      normal();
+      return el("tr", { className: isPast(x) ? "past" : "" }, name, el("td", { textContent: whenText(x) }), act);
+    }));
+    $("empty").hidden = !!list.length;
+    lock();
+  }
+
+  const tabBtns = {};
+  for (const k in TABS) $("tabs").append(tabBtns[k] = el("button", { type: "button", textContent: TABS[k].label, onclick: () => { tab = k; editing = null; say(""); draw(); } }));
+  function draw() {
+    for (const k in tabBtns) tabBtns[k].setAttribute("aria-pressed", k === tab);
+    $("connect").hidden = !!key; $("disconnect").hidden = !key; $("editor").hidden = !key;
+    drawForm(); drawList();
+  }
+
+  // ---------- Start ----------
+  async function connect(k, where) {
+    key = k; say("Connecting...");
+    try {
+      data = (await latest()).d;
+      if (where) try { where.setItem(KEY, k); } catch (e) { /* storage blocked: works until the page closes */ }
+      say("Connected. You can add dates now.", "good");
+    } catch (e) {
+      key = "";
+      say(e instanceof Problem ? e.message : "Couldn't connect. Try again.", "bad");
+    }
+    draw();
+  }
+  $("keyform").onsubmit = e => {
+    e.preventDefault();
+    const k = $("key").value.trim(); $("key").value = "";
+    connect(k, $("remember").checked ? localStorage : sessionStorage);
+  };
+  $("disconnect").onclick = () => {
+    for (const s of [localStorage, sessionStorage]) try { s.removeItem(KEY); } catch (e) { /* ignore */ }
+    key = ""; editing = null; say("Disconnected. The key is no longer on this laptop."); draw();
+  };
+  (async () => {
+    try { data = await (await fetch("dates.json", { cache: "no-cache" })).json(); } catch (e) { data = {}; }
+    for (const k in TABS) data[k] = data[k] || [];
+    draw();
+    const k = get(localStorage) || get(sessionStorage);
+    if (k) connect(k);
+  })();
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Department countdown</title>
+<title>Key dates</title>
 <style>
   * { box-sizing: border-box; margin: 0; }
   html, body { height: 100%; overflow: hidden; }
@@ -38,9 +38,17 @@
   #cats button[aria-pressed="true"] { color: #fff; font-weight: 600; box-shadow: 0 .3vh 0 #d9ac2a; }
   .dot { display: inline-block; width: 1vh; height: 1vh; border-radius: 50%; background: var(--c); margin-right: .7vh; }
 
-  #view { flex: 1; min-height: 0; overflow: hidden; }
-  h2 { font-size: 1.9vh; font-weight: 600; color: #a9c3cd; margin-bottom: .8vh; }
-  .row + h2 { margin-top: 2.2vh; }
+  #view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  /* The part that scrolls */
+  .scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #4d6b77 transparent; padding-right: 1vw; margin-right: -1vw; }
+  #foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5vw; padding-top: 1.2vh; }
+  #soft { min-width: 0; font-size: 1.65vh; line-height: 1.55; color: #a9c3cd; }
+  #arrows { flex: none; display: flex; gap: .3vw; }
+  #arrows button { font-size: 1.9vh; line-height: 1; padding: .8vh .8vw; border-radius: 4px; background: rgba(255,255,255,.08); }
+  #arrows button:disabled { opacity: .3; cursor: default; }
+  h2 { font-size: 1.9vh; font-weight: 600; color: #a9c3cd; margin-bottom: .5vh; }
+  .row + h2 { margin-top: 1.8vh; }
+  .title { font-size: 2.2vh; color: #fff; margin-bottom: 1.2vh; }
   .none { font-size: 1.8vh; color: #a9c3cd; padding: 1vh 0; }
 
   /* Calendar */
@@ -61,7 +69,8 @@
 
   .cell.off span { box-shadow: inset 0 0 0 .2vh #a9c3cd; }
   .hol { font-size: 1.7vh; line-height: 1.5; color: #a9c3cd; margin-bottom: 1.2vh; }
-  .row + .hol { margin-top: 1.6vh; }
+  .cake { width: .9vh; height: .9vh; border-radius: 50%; box-shadow: inset 0 0 0 .2vh #f2a7c3; }
+  .ring.pink { border-color: #f2a7c3; }
   .ring { display: inline-block; width: 1.4vh; height: 1.4vh; border-radius: 50%; border: .2vh solid #a9c3cd; margin-right: .8vh; vertical-align: -.1vh; }
 
   /* Rows */
@@ -96,88 +105,37 @@
   <header><div id="today"></div><nav id="views" aria-label="View"></nav></header>
   <nav id="cats" aria-label="Categories"></nav>
   <div id="view"></div>
+  <div id="foot">
+    <div id="soft"></div>
+    <div id="arrows"><button type="button" id="up" aria-label="Scroll up">&#9650;</button><button type="button" id="down" aria-label="Scroll down">&#9660;</button></div>
+  </div>
   <nav id="links" aria-label="Quick links"></nav>
 </main>
 <script>
-  // ============ EDIT YOUR DATES HERE ============
-  // If this page is online, ANYONE can read these names. Keep them general.
-  //
-  // cat:  "key"         key projects: has a lead and needs management attention
-  //       "checkin"     monthly DARe Check In
-  //       "team"        day-to-day team deadlines
-  //       "event"       our own events
-  //       "forum"       meetings and forums with other agencies
-  //
-  // One day:       start: "2027-02-23"
-  // Several days:  start: "2027-02-11", end: "2027-02-14"
-  // With a time:   start: "2027-02-11T09:00"
-  // Month only:    start: "2027-06"
-  // Not confirmed: add  tbc: true
-  //
-  // With no time given, key project and team deadlines count to the END of the
-  // day. Everything else counts to the START of the day.
-
-  const ITEMS = [
-    { cat: "key", name: "Cluster Strategy Proposal", start: "2027-01-11" },
-    { cat: "key", name: "iCentre Proposal", start: "2027-01-15" },
-
-    // DARe Check In: monthly, dates vary. Copy the line below for each new date
-    { cat: "checkin", name: "DARe Check In", start: "2027-01-11" },
-
-    { cat: "event", name: "Brunei MSME Festival: Ramadhan Edition", start: "2027-02-11", end: "2027-02-14", place: "Setia Point" },
-    { cat: "event", name: "Brunei Startup Summit", start: "2027-04-27", end: "2027-04-28" },
-    { cat: "event", name: "Proudly Brunei Business Awards 2027: Award Ceremony", start: "2027-06", tbc: true },
-    { cat: "event", name: "Youth Opportunities Unlocked", start: "2027-08", tbc: true },
-    { cat: "event", name: "Enterprise Growth Connect", start: "2027-10-19", end: "2027-10-20", tbc: true }
-  ];
-
-  // Public holidays: ringed on the calendar, with no countdown.
-  // From the Ministry of Religious Affairs 2027 calendar, including replacement days off.
-  // tbc = please confirm (moon sighting, or replacement day not clearly printed)
-  const HOLIDAYS = [
-    { name: "New Year's Day", start: "2027-01-01" },
-    { name: "New Year replacement day", start: "2027-01-02", tbc: true },
-    { name: "Isra' and Mi'raj", start: "2027-01-06" },
-    { name: "Chinese New Year", start: "2027-02-06" },
-    { name: "First day of Ramadhan", start: "2027-02-08", tbc: true },
-    { name: "National Day", start: "2027-02-23" },
-    { name: "Nuzul Al-Qur'an", start: "2027-02-24", tbc: true },
-    { name: "Hari Raya Aidilfitri", start: "2027-03-10", end: "2027-03-13", tbc: true },
-    { name: "Hari Raya Aidiladha", start: "2027-05-17", tbc: true },
-    { name: "Armed Forces Day", start: "2027-05-31" },
-    { name: "Islamic New Year", start: "2027-06-06", end: "2027-06-07", tbc: true },
-    { name: "His Majesty's Birthday", start: "2027-07-15" },
-    { name: "Prophet Muhammad's Birthday", start: "2027-08-15", end: "2027-08-16", tbc: true },
-    { name: "Christmas Day", start: "2027-12-25" },
-    { name: "Isra' and Mi'raj", start: "2027-12-26", end: "2027-12-27", tbc: true }
-  ];
-
-  // Quick links: only use links that ask people to sign in
-  const LINKS = [
-    { name: "DARe Scorecard 26/27", url: "https://darebn.sharepoint.com/:x:/s/KPIUpdates/IQA6hxyMN1pPSL3EscqpsQu8AQ8TsdCtAaXkHKw4urVLYEE" }
-  ];
+  // Dates, holidays, birthdays and quick links live in dates.json.
+  // Change them on the edit page (edit.html), not here.
 
   // Music button: opens Spotify's own player. To change artist, swap the code after "artist/"
   // with the one from that artist's Spotify link. To remove the button, use  const MUSIC = null;
   const MUSIC = { name: "Boyz II Men", url: "https://open.spotify.com/embed/artist/6O74knDqdv3XaWtkII7Xjp?theme=0" };
 
-  const FIRST_VIEW = "calendar"; // "calendar" or "list"
-  const SOON_DAYS = 7;           // deadlines turn yellow when this many days or fewer are left
-  // ==============================================
+  const FIRST_VIEW = "list"; // "calendar" or "list"
+  const SOON_DAYS = 7;       // deadlines turn yellow when this many days or fewer are left
 
+  // deadline: counts to the END of the day. Everything else counts to the START of the day.
   const CATS = {
-    key:        { label: "Key Projects", title: "Key Projects", color: "#ff8652", deadline: true },
-    checkin:    { label: "DARe Check In", title: "DARe Check In",             color: "#b9a5f2" },
-    team:       { label: "Team Tasks", title: "Team deadlines",             color: "#4fc4c6", deadline: true },
-    event:      { label: "Events",     title: "Our events",                 color: "#f0c654" },
-    forum:      { label: "Forums",     title: "Forums with other agencies", color: "#5fd08f" }
+    project:  { label: "Projects",      color: "#ff8652", deadline: true },
+    checkin:  { label: "Check-ins/MBR", color: "#b9a5f2" },
+    event:    { label: "Events",        color: "#f0c654" },
+    contract: { label: "Contracts",     color: "#5fd08f", deadline: true }
   };
-  const LIST_ROWS = 8, CAL_ROWS = 5;
+  const KEYS = Object.keys(CATS);
   const DAY = 86400000;
   const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const MONTH = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   const WD = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
   const $ = id => document.getElementById(id);
+  const two = n => String(n).padStart(2, "0");
   // Dates are handled as whole days in Brunei time (UTC+8)
   const today = () => Math.floor((Date.now() + 8 * 3600000) / DAY) * DAY;
   const el = (tag, cls, text) => {
@@ -192,40 +150,64 @@
     return b;
   };
   const dot = cat => { const d = el("span", "dot"); d.style.setProperty("--c", CATS[cat].color); return d; };
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
+  };
 
-  const ALL = ITEMS.map(x => {
+  // ---------- Data ----------
+  let ALL = [], OFF = [], BDAYS = [], raw = "";
+
+  function read(x) {
     const cat = CATS[x.cat] ? x.cat : "event", deadline = !!CATS[cat].deadline;
     const monthOnly = /^\d{4}-\d{2}$/.test(x.start);
-    const [day, time] = x.start.split("T");
+    const [day, time] = String(x.start).split("T");
     const [y, m] = day.split("-").map(Number);
     const s = monthOnly ? Date.UTC(y, m - 1, 1) : Date.parse(day + "T00:00:00Z");
-    const e = monthOnly ? Date.UTC(y, m, 0) : x.end ? Date.parse(x.end.slice(0, 10) + "T00:00:00Z") : s;
+    const e = monthOnly ? Date.UTC(y, m, 0) : x.end ? Date.parse(x.end + "T00:00:00Z") : s;
     let at = Date.parse(day + "T" + (time || "00:00") + ":00+08:00");
     if (deadline && !time) at += DAY;
     return { ...x, cat, deadline, monthOnly, time, s, e, at };
-  }).sort((a, b) => a.s - b.s);
+  }
 
-  const OFF = HOLIDAYS.map(h => ({ ...h, s: Date.parse(h.start + "T00:00:00Z"), e: Date.parse((h.end || h.start) + "T00:00:00Z") }))
-    .sort((a, b) => a.s - b.s);
-  const holidayText = h => dateText(h, true) + " " + h.name + (h.tbc ? " (TBC)" : "");
+  function use(text) {
+    const d = JSON.parse(text);
+    // Items with only a month go after the dated ones in that month
+    ALL = (d.dates || []).map(read).filter(x => !isNaN(x.s) && !isNaN(x.e))
+      .sort((a, b) => (a.monthOnly ? a.e + 1 : a.s) - (b.monthOnly ? b.e + 1 : b.s));
+    OFF = (d.holidays || []).map(read).filter(x => !isNaN(x.s) && !isNaN(x.e)).sort((a, b) => a.s - b.s);
+    BDAYS = (d.birthdays || []).filter(b => /^\d{2}-\d{2}$/.test(b.date));
+    $("links").querySelectorAll("a").forEach(a => a.remove());
+    for (const l of (d.links || []).filter(l => /^https:\/\//.test(l.url)).reverse()) {
+      const a = el("a", "", l.name);
+      a.href = l.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      $("links").prepend(a);
+    }
+    raw = text;
+  }
 
-  // What is on screen
-  // The view and chosen categories are remembered on each laptop. A link can also set
-  // them, for example  .../countdown/#list/key+event
-  const used = Object.keys(CATS).filter(k => ALL.some(x => x.cat === k));
-  let saved = "";
-  try { saved = localStorage.getItem("countdown-view") || ""; } catch (e) { /* storage blocked */ }
-  let [view, picked] = (location.hash.slice(1) || saved).split("/");
+  // Birthdays repeat every year; only day and month are kept
+  function birthdays(a, b) {
+    const out = [];
+    for (let y = new Date(a).getUTCFullYear(); y <= new Date(b).getUTCFullYear(); y++)
+      for (const x of BDAYS) {
+        const [m, d] = x.date.split("-").map(Number), s = Date.UTC(y, m - 1, d);
+        if (s >= a && s <= b) out.push({ name: x.name, s, e: s });
+      }
+    return out.sort((p, q) => p.s - q.s);
+  }
+
+  // ---------- What is on screen (remembered on each laptop) ----------
+  let [view, picked] = (location.hash.slice(1) || store.get("countdown-view") || "").split("/");
   if (view !== "calendar" && view !== "list") view = FIRST_VIEW;
-  let chosenCats = new Set((picked || "").split("+").filter(k => used.includes(k)));
-  if (!chosenCats.size) chosenCats = new Set(used); // everything on to start
-  let shift = 0, from = 0, live = [];
+  let on = new Set((picked || "").split("+").map(k => k === "key" ? "project" : k).filter(k => KEYS.includes(k)));
+  if (!on.size) on = new Set(KEYS);
+  let shift = 0, live = [];
 
-  const chosen = () => ALL.filter(x => chosenCats.has(x.cat));
-  const ahead = list => list.filter(x => !(x.e < today()));
+  const chosen = () => ALL.filter(x => on.has(x.cat));
+  const ahead = list => list.filter(x => x.e >= today());
 
   function dateText(x, short) {
-    if (isNaN(x.s) || isNaN(x.e)) return "Check this date";
     const a = new Date(x.s), b = new Date(x.e);
     if (short) {
       if (x.monthOnly) return "TBC";
@@ -256,9 +238,9 @@
       } else if (sec <= 0) {
         r.classList.add("now");
         left.textContent = x.deadline ? "Due today" : x.s === x.e ? "Today" : "On now";
-      } else if (!isNaN(sec)) {
+      } else {
         if (x.deadline && sec <= SOON_DAYS * 86400) r.classList.add("soon");
-        const d = Math.floor(sec / 86400), out = [], two = n => String(n).padStart(2, "0");
+        const d = Math.floor(sec / 86400), out = [];
         if (d) out.push(el("b", "", d), d === 1 ? " day " : " days ");
         out.push(el("span", "clock", two(Math.floor(sec % 86400 / 3600)) + ":" + two(Math.floor(sec % 3600 / 60)) + ":" + two(sec % 60)));
         left.replaceChildren(...out);
@@ -269,11 +251,19 @@
     return r;
   }
 
+  function soft(kind, text) {
+    const p = el("div");
+    p.append(el("span", kind === "holiday" ? "ring" : "ring pink"), text);
+    return p;
+  }
+  const names = list => list.map(h => dateText(h, true) + " " + h.name + (h.tbc ? " (TBC)" : "")).join(", ");
+
   function calendarView() {
     const t = today(), n = new Date(t);
     const a = Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + shift, 1);
     const b = Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + shift + 1, 0);
     const first = new Date(a), items = chosen().filter(x => x.s <= b && x.e >= a);
+    const off = OFF.filter(h => h.s <= b && h.e >= a), born = birthdays(a, b);
 
     const bar = el("div", "bar");
     bar.append(el("h2", "", MONTH[first.getUTCMonth()] + " " + first.getUTCFullYear()));
@@ -288,91 +278,93 @@
     for (let d = a; d <= b; d += DAY) {
       const c = el("div", "cell" + (d === t ? " now" : d < t ? " past" : ""));
       c.append(el("span", "", new Date(d).getUTCDate()));
-      const on = items.filter(x => !x.monthOnly && x.s <= d && x.e >= d), marks = el("div", "marks");
-      for (const x of on) { const i = el("i"); i.style.setProperty("--c", CATS[x.cat].color); marks.append(i); }
-      const off = OFF.filter(h => h.s <= d && h.e >= d);
-      if (off.length) c.classList.add("off");
-      if (on.length || off.length) c.title = [...off, ...on].map(x => x.name).join(", ");
+      const here = x => x.s <= d && x.e >= d, marks = el("div", "marks");
+      const today_ = items.filter(x => !x.monthOnly && here(x)), h = off.filter(here), y = born.filter(here);
+      for (const x of today_) { const i = el("i"); i.style.setProperty("--c", CATS[x.cat].color); marks.append(i); }
+      if (y.length) marks.append(el("em", "cake"));
+      if (h.length) c.classList.add("off");
+      const all = [...h, ...y, ...today_];
+      if (all.length) c.title = all.map(x => x.name).join(", ");
       c.append(marks);
       grid.append(c);
     }
 
-    const list = el("div", "slim"), up = ahead(items);
-    // If the month is busy, key projects are never the ones left out
-    let show = up;
-    if (up.length > CAL_ROWS) {
-      const pick = new Set([...up].sort((p, q) => (q.cat === "key") - (p.cat === "key") || p.s - q.s).slice(0, CAL_ROWS - 1));
-      show = up.filter(x => pick.has(x));
-    }
-    list.append(...show.map(x => row(x, true)));
-    if (up.length > show.length) list.append(el("div", "none", "+ " + (up.length - show.length) + " more in List view"));
+    const list = el("div", "slim scroll"), up = ahead(items);
+    list.append(...up.map(x => row(x, true)));
     if (!up.length) list.append(el("div", "none", items.length ? "Nothing left this month" : "Nothing scheduled"));
-    const off = OFF.filter(h => h.s <= b && h.e >= a), note = el("p", "hol");
-    if (off.length) note.append(el("span", "ring"), "Holidays: " + off.map(holidayText).join(", "));
-    return [bar, grid, note, list];
+
+    const notes = [];
+    if (off.length) notes.push(soft("holiday", "Holidays: " + names(off)));
+    if (born.length) notes.push(soft("birthday", "Birthdays: " + names(born)));
+    $("soft").replaceChildren(...notes);
+    return [bar, grid, list];
   }
 
   function listView() {
-    const out = [];
-    let items = ahead(chosen()), room = LIST_ROWS;
-    if (chosenCats.size !== 1) {
-      // Key projects stay pinned at the top
-      const top = items.filter(x => x.cat === "key").slice(0, 3);
-      if (top.length) {
-        out.push(el("h2", "", CATS.key.title), ...top.map(x => row(x)));
-        items = items.filter(x => !top.includes(x));
-        room -= top.length;
-      }
-      out.push(el("h2", "", "Coming up"));
-    } else out.push(el("h2", "", CATS[[...chosenCats][0]].title));
-    if (from >= items.length) from = 0;
-    out.push(...items.slice(from, from + room).map(x => row(x)));
-    if (!items.length) out.push(el("div", "none", "No dates added yet"));
-    if (items.length > room) {
-      const last = from + room >= items.length;
-      out.push(button(last ? "Back to first" : "Next page", () => { from = last ? 0 : from + room; draw(); }, "more"));
+    const list = el("div", "scroll"), items = ahead(chosen()), t = today(), n = new Date(t);
+    let month = "";
+    for (const x of items) {
+      // Something already running is shown under the current month
+      const d = new Date(Math.max(x.s, Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), 1)));
+      const m = MONTH[d.getUTCMonth()] + " " + d.getUTCFullYear();
+      if (m !== month) list.append(el("h2", "", month = m));
+      list.append(row(x));
     }
-    const next = OFF.find(h => h.e >= today());
-    if (next) {
-      const note = el("p", "hol");
-      note.append(el("span", "ring"), "Next holiday: " + next.name + ", " + dateText(next));
-      out.push(note);
+    if (!items.length) list.append(el("div", "none", "No dates added yet"));
+
+    const notes = [], h = OFF.find(h => h.e >= t), y = birthdays(t, t + 366 * DAY);
+    if (h) notes.push(soft("holiday", "Next holiday: " + h.name + ", " + dateText({ ...h, deadline: false })));
+    if (y.length) {
+      const same = y.filter(x => x.s === y[0].s);
+      notes.push(soft("birthday", (y[0].s === t ? "Birthday today: " : "Next birthday: ") + same.map(x => x.name).join(", ")
+        + (y[0].s === t ? "" : ", " + WD[new Date(y[0].s).getUTCDay()] + " " + new Date(y[0].s).getUTCDate() + " " + MON[new Date(y[0].s).getUTCMonth()])));
     }
-    return out;
+    $("soft").replaceChildren(...notes);
+    return [el("h2", "title", "Key Dates"), list];
   }
 
-  function go(v, c) {
-    view = v; from = 0;
-    if (c && !chosenCats.has(c)) chosenCats.add(c);
-    else if (c && chosenCats.size > 1) chosenCats.delete(c); // the last one always stays on
-    const state = view + "/" + (chosenCats.size === used.length ? "all" : used.filter(k => chosenCats.has(k)).join("+"));
-    history.replaceState(null, "", "#" + state);
-    try { localStorage.setItem("countdown-view", state); } catch (e) { /* storage blocked */ }
-    draw();
+  // ---------- Scrolling: mouse wheel, scroll bar, or the two arrow buttons ----------
+  const box = () => $("view").querySelector(".scroll");
+  function arrows() {
+    const b = box(), more = b.scrollHeight > b.clientHeight + 2;
+    $("arrows").style.visibility = more ? "visible" : "hidden";
+    $("up").disabled = b.scrollTop <= 1;
+    $("down").disabled = b.scrollTop + b.clientHeight >= b.scrollHeight - 2;
   }
-  const viewBtns = {}, catBtns = {};
-  for (const [id, label] of [["calendar", "Calendar"], ["list", "List"]])
-    $("views").append(viewBtns[id] = button(label, () => go(id)));
-  for (const [id, label] of used.map(k => [k, CATS[k].label])) {
-    const b = catBtns[id] = button(label, () => go(view, id));
-    b.prepend(dot(id));
-    $("cats").append(b);
-  }
+  const move = d => box().scrollBy({ top: d * box().clientHeight * .8, behavior: "smooth" });
+  $("up").onclick = () => move(-1);
+  $("down").onclick = () => move(1);
+  addEventListener("resize", arrows);
 
   function draw() {
     const n = new Date(today());
     $("today").textContent = WD[n.getUTCDay()] + ", " + n.getUTCDate() + " " + MONTH[n.getUTCMonth()] + " " + n.getUTCFullYear();
     for (const id in viewBtns) viewBtns[id].setAttribute("aria-pressed", id === view);
-    for (const id in catBtns) catBtns[id].setAttribute("aria-pressed", chosenCats.has(id));
+    for (const id in catBtns) catBtns[id].setAttribute("aria-pressed", on.has(id));
     live = [];
     $("view").replaceChildren(...(view === "list" ? listView() : calendarView()));
+    box().addEventListener("scroll", arrows, { passive: true });
+    arrows();
   }
 
-  for (const l of LINKS) {
-    const a = el("a", "", l.name);
-    a.href = l.url; a.target = "_blank"; a.rel = "noopener noreferrer";
-    $("links").append(a);
+  function go(v, c) {
+    view = v;
+    if (c && !on.has(c)) on.add(c);
+    else if (c && on.size > 1) on.delete(c); // the last one always stays on
+    const state = view + "/" + (on.size === KEYS.length ? "all" : KEYS.filter(k => on.has(k)).join("+"));
+    history.replaceState(null, "", "#" + state);
+    store.set("countdown-view", state);
+    draw();
   }
+  const viewBtns = {}, catBtns = {};
+  for (const [id, label] of [["list", "List"], ["calendar", "Calendar"]])
+    $("views").append(viewBtns[id] = button(label, () => go(id)));
+  for (const k of KEYS) {
+    const b = catBtns[k] = button(CATS[k].label, () => go(view, k));
+    b.prepend(dot(k));
+    $("cats").append(b);
+  }
+
   if (MUSIC) {
     // Nothing loads or plays until someone clicks. Closing the player stops the music.
     let player = null;
@@ -391,29 +383,46 @@
     $("links").append(b);
   }
 
-  draw();
-  let last = today();
+  // ---------- Load, and pick up changes by itself ----------
+  // If the internet is down, the last dates seen on this laptop are used.
+  async function load() {
+    try {
+      const r = await fetch("dates.json", { cache: "no-cache" });
+      if (!r.ok) throw 0;
+      const text = await r.text();
+      if (text !== raw) {
+        const top = raw ? box().scrollTop : 0;
+        use(text); draw();
+        box().scrollTop = top;
+        store.set("countdown-dates", text);
+      }
+    } catch (e) {
+      if (!raw) $("view").replaceChildren(el("div", "none scroll", "Can't load the dates right now. Trying again shortly."));
+    }
+  }
+  try { const last = store.get("countdown-dates"); if (last) { use(last); draw(); } } catch (e) { raw = ""; }
+  load();
+  setInterval(load, 5 * 60 * 1000);
+
+  let day = today();
   setInterval(() => {
-    if (today() !== last) { last = today(); draw(); }
+    if (today() !== day) { day = today(); if (raw) draw(); }
     else live.forEach(f => f());
   }, 1000);
 
-  // When hosted online: check every 15 minutes and refresh if the page was edited.
-  // If the internet is down, the current countdown simply keeps running.
-  if (location.protocol.startsWith("http")) {
-    let first = null;
-    const check = async () => {
-      try {
-        const r = await fetch(location.href, { cache: "reload" });
-        if (!r.ok) return;
-        const text = await r.text();
-        if (first === null) first = text;
-        else if (text !== first) location.reload();
-      } catch (e) { /* offline: try again next time */ }
-    };
-    check();
-    setInterval(check, 15 * 60 * 1000);
-  }
+  // Refresh the page itself if its design was updated
+  let first = null;
+  const check = async () => {
+    try {
+      const r = await fetch(location.pathname, { cache: "no-cache" });
+      if (!r.ok) return;
+      const text = await r.text();
+      if (first === null) first = text;
+      else if (text !== first) location.reload();
+    } catch (e) { /* offline: try again next time */ }
+  };
+  check();
+  setInterval(check, 15 * 60 * 1000);
 </script>
 </body>
 </html>

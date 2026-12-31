@@ -1,0 +1,156 @@
+{
+  "dates": [
+    {
+      "id": "d1",
+      "cat": "project",
+      "name": "Cluster Strategy Proposal",
+      "start": "2027-01-11"
+    },
+    {
+      "id": "d2",
+      "cat": "project",
+      "name": "iCentre Proposal",
+      "start": "2027-01-15"
+    },
+    {
+      "id": "d3",
+      "cat": "checkin",
+      "name": "DARe Check In",
+      "start": "2027-01-11"
+    },
+    {
+      "id": "d4",
+      "cat": "event",
+      "name": "Brunei MSME Festival: Ramadhan Edition",
+      "start": "2027-02-11",
+      "end": "2027-02-14",
+      "place": "Setia Point"
+    },
+    {
+      "id": "d5",
+      "cat": "event",
+      "name": "Brunei Startup Summit",
+      "start": "2027-04-27",
+      "end": "2027-04-28"
+    },
+    {
+      "id": "d6",
+      "cat": "event",
+      "name": "Proudly Brunei Business Awards 2027: Award Ceremony",
+      "start": "2027-06",
+      "tbc": true
+    },
+    {
+      "id": "d7",
+      "cat": "event",
+      "name": "Youth Opportunities Unlocked",
+      "start": "2027-08",
+      "tbc": true
+    },
+    {
+      "id": "d8",
+      "cat": "event",
+      "name": "Enterprise Growth Connect",
+      "start": "2027-10-19",
+      "end": "2027-10-20",
+      "tbc": true
+    }
+  ],
+  "holidays": [
+    {
+      "id": "h1",
+      "name": "New Year's Day",
+      "start": "2027-01-01"
+    },
+    {
+      "id": "h2",
+      "name": "New Year replacement day",
+      "start": "2027-01-02",
+      "tbc": true
+    },
+    {
+      "id": "h3",
+      "name": "Isra' and Mi'raj",
+      "start": "2027-01-06"
+    },
+    {
+      "id": "h4",
+      "name": "Chinese New Year",
+      "start": "2027-02-06"
+    },
+    {
+      "id": "h5",
+      "name": "First day of Ramadhan",
+      "start": "2027-02-08",
+      "tbc": true
+    },
+    {
+      "id": "h6",
+      "name": "National Day",
+      "start": "2027-02-23"
+    },
+    {
+      "id": "h7",
+      "name": "Nuzul Al-Qur'an",
+      "start": "2027-02-24",
+      "tbc": true
+    },
+    {
+      "id": "h8",
+      "name": "Hari Raya Aidilfitri",
+      "start": "2027-03-10",
+      "end": "2027-03-13",
+      "tbc": true
+    },
+    {
+      "id": "h9",
+      "name": "Hari Raya Aidiladha",
+      "start": "2027-05-17",
+      "tbc": true
+    },
+    {
+      "id": "h10",
+      "name": "Armed Forces Day",
+      "start": "2027-05-31"
+    },
+    {
+      "id": "h11",
+      "name": "Islamic New Year",
+      "start": "2027-06-06",
+      "end": "2027-06-07",
+      "tbc": true
+    },
+    {
+      "id": "h12",
+      "name": "His Majesty's Birthday",
+      "start": "2027-07-15"
+    },
+    {
+      "id": "h13",
+      "name": "Prophet Muhammad's Birthday",
+      "start": "2027-08-15",
+      "end": "2027-08-16",
+      "tbc": true
+    },
+    {
+      "id": "h14",
+      "name": "Christmas Day",
+      "start": "2027-12-25"
+    },
+    {
+      "id": "h15",
+      "name": "Isra' and Mi'raj",
+      "start": "2027-12-26",
+      "end": "2027-12-27",
+      "tbc": true
+    }
+  ],
+  "birthdays": [],
+  "links": [
+    {
+      "id": "l1",
+      "name": "DARe Scorecard 26/27",
+      "url": "https://darebn.sharepoint.com/:x:/s/KPIUpdates/IQA6hxyMN1pPSL3EscqpsQu8AQ8TsdCtAaXkHKw4urVLYEE"
+    }
+  ]
+}
