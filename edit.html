@@ -35,6 +35,15 @@
   input, select { font: inherit; width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid #9db1b9; border-radius: 6px; background: #fff; color: inherit; }
   label.tick { font-weight: 400; font-size: 16px; display: flex; gap: 8px; align-items: center; padding-bottom: 8px; }
   label.tick input { width: 18px; height: 18px; margin: 0; }
+  fieldset { border: 0; padding: 0; grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+  legend { font-size: 14px; font-weight: 600; margin-bottom: 4px; padding: 0; }
+  fieldset label { font-size: 16px; font-weight: 400; display: flex; align-items: center; border: 1px solid #b9c9cf; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+  fieldset input { position: absolute; opacity: 0; width: 1px; height: 1px; padding: 0; margin: 0; }
+  fieldset label:has(:checked) { background: #002f41; border-color: #002f41; color: #fff; font-weight: 600; }
+  fieldset label:has(:focus-visible) { outline: 3px solid #41a9b4; outline-offset: 2px; }
+  details { grid-column: 1 / -1; }
+  summary { cursor: pointer; color: #12303b; text-decoration: underline; width: max-content; }
+  .more { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px 16px; align-items: end; padding-top: 12px; }
   .buttons { grid-column: 1 / -1; display: flex; gap: 10px; }
   #status { min-height: 24px; margin-bottom: 12px; font-weight: 600; }
   #status.bad { color: #b3261e; }
@@ -46,28 +55,26 @@
   tr.past { color: #7b929b; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
   [hidden] { display: none !important; }
+  input, select { font-weight: 400; }
   @media (max-width: 640px) { label, label.wide { grid-column: 1 / -1; } main { padding: 16px; } .panel { padding: 16px; } }
 </style>
 </head>
 <body>
 <div class="top"><div><h1>Edit key dates</h1><a href="./" target="_blank">Open the countdown</a></div></div>
 <main>
-  <p class="note"><b>The countdown is public.</b> Anyone with the link can see what you add here, so keep out confidential contract details and full staff names.</p>
+  <p class="note">Anyone with the link can see this countdown. Keep names general.</p>
 
   <section class="panel" id="connect" hidden>
-    <h2>Connect this laptop (one time)</h2>
-    <p>To save changes, this page needs a key from your GitHub account. It works like a password for the countdown only.</p>
+    <h2>First time only: connect this laptop</h2>
     <ol>
-      <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub's new key page</a> and sign in.</li>
-      <li>Token name: <b>Countdown</b>. Expiration: choose how long it should last.</li>
-      <li>Repository access: <b>Only select repositories</b>, then pick <b>countdown</b>.</li>
-      <li>Permissions: add <b>Contents</b> and set it to <b>Read and write</b>.</li>
-      <li>Click <b>Generate token</b>, copy it, and paste it below.</li>
+      <li><a href="https://github.com/settings/personal-access-tokens/new?name=Countdown&amp;description=Lets+the+edit+page+save+dates&amp;target_name=Faris00003&amp;expires_in=365&amp;contents=write" target="_blank" rel="noopener">Open GitHub</a>. Most of the form is already filled in.</li>
+      <li>Under Repository access, choose <b>Only select repositories</b> and pick <b>countdown</b>. Then click <b>Generate token</b>.</li>
+      <li>Copy the key it shows you and paste it here.</li>
     </ol>
     <form id="keyform">
-      <label class="wide">Key <input id="key" type="password" autocomplete="off" spellcheck="false" required></label>
+      <label class="wide">Paste the key <input id="key" type="password" autocomplete="off" spellcheck="false" required></label>
       <button class="main" style="grid-column: span 2">Connect</button>
-      <label class="tick full"><input type="checkbox" id="remember"> Remember on this laptop (only if nobody else uses it)</label>
+      <label class="tick full"><input type="checkbox" id="remember" checked> Remember me on this laptop (untick if you share it)</label>
     </form>
   </section>
 
@@ -93,7 +100,7 @@
   const KEY = "countdown-key";
   const get = s => { try { return s.getItem(KEY); } catch (e) { return null; } };
 
-  let key = "", data = null, tab = "dates", editing = null, busy = false;
+  let lastCat = "project", key = "", data = null, tab = "dates", editing = null, busy = false;
 
   function say(text, kind = "") { $("status").textContent = text; $("status").className = kind; }
 
@@ -160,23 +167,26 @@
     $("formtitle").textContent = (editing ? "Edit " : "Add a ") + TABS[tab].one;
     if (tab === "dates" || tab === "holidays") {
       const start = x.start || "", monthOnly = /^\d{4}-\d{2}$/.test(start), [day, time] = start.split("T");
-      const when = pick("when", [["one", "One day"], ["many", "Several days"], ...(tab === "dates" ? [["month", "Month only"]] : [])], monthOnly ? "month" : x.end ? "many" : "one");
-      if (tab === "dates") out.push(field("Category", pick("cat", Object.entries(CATS).map(([k, c]) => [k, c[0]]), x.cat || "project")));
-      out.push(field("Name", input("name", "text", x.name, { required: true, maxLength: 80 }), "wide"));
-      out.push(field("How long", when));
-      const d = field("Date", input("day", "date", monthOnly ? "" : day)), e = field("Last day", input("end", "date", x.end)), m = field("Month", input("month", "month", monthOnly ? start : "", { placeholder: "2027-06" }));
-      out.push(d, e, m);
-      const t = field("Time", input("time", "time", time), "", "(optional)");
-      if (tab === "dates") out.push(t, field("Place", input("place", "text", x.place, { maxLength: 60 }), "", "(optional)"));
-      out.push(tick("tbc", "To be confirmed (TBC)", x.tbc));
+      out.push(field("What is it?", input("name", "text", x.name, { required: true, maxLength: 80, autocomplete: "off" }), "wide"));
+      const d = field("Date", input("day", "date", monthOnly ? "" : day, { required: true }));
+      out.push(d);
+      if (tab === "dates") out.push(el("fieldset", {}, el("legend", { textContent: "Type" }), ...Object.entries(CATS).map(([k, c]) => {
+        const p = el("span", { className: "dot" }); p.style.background = c[1];
+        return el("label", {}, el("input", { type: "radio", name: "cat", value: k, checked: (x.cat || lastCat) === k }), p, c[0]);
+      })));
+      const e = field("Last day", input("end", "date", x.end), "", "(if several days)");
+      const t = field("Time", input("time", "time", time)), place = field("Place", input("place", "text", x.place, { maxLength: 60 }));
+      const only = tick("monthOnly", "I only know the month", monthOnly);
+      const m = field("Month", input("month", "month", monthOnly ? start : "", { placeholder: "2027-06" }));
+      const more = el("details", { open: !!(x.end || time || x.place || x.tbc || monthOnly) }, el("summary", { textContent: "More options" }),
+        el("div", { className: "more" }, e, ...(tab === "dates" ? [t, place] : []), tick("tbc", "Not confirmed (TBC)", x.tbc), ...(tab === "dates" ? [only, m] : [])));
+      out.push(more);
       const show = () => {
-        const w = when.value;
-        d.hidden = m.hidden = e.hidden = false;
-        d.hidden = w === "month"; m.hidden = w !== "month"; e.hidden = w !== "many"; t.hidden = w === "month";
-        d.firstChild.data = w === "many" ? "First day" : "Date";
-        d.querySelector("input").required = w !== "month"; m.querySelector("input").required = w === "month"; e.querySelector("input").required = w === "many";
+        const mo = tab === "dates" && only.querySelector("input").checked;
+        d.hidden = e.hidden = t.hidden = mo; m.hidden = !mo;
+        d.querySelector("input").required = !mo; m.querySelector("input").required = mo;
       };
-      when.onchange = show; show();
+      only.onchange = show; show();
     } else if (tab === "birthdays") {
       const [m, d] = (x.date || "").split("-");
       out.push(field("First name or nickname", input("name", "text", x.name, { required: true, maxLength: 40 })),
@@ -186,7 +196,7 @@
       out.push(field("Name", input("name", "text", x.name, { required: true, maxLength: 40 })),
         field("Link", input("url", "url", x.url, { required: true, placeholder: "https://" }), "wide", "(use one that asks people to sign in)"));
     }
-    const b = el("div", { className: "buttons" }, el("button", { className: "main", textContent: editing ? "Save changes" : "Add " + TABS[tab].one }));
+    const b = el("div", { className: "buttons" }, el("button", { className: "main", textContent: editing ? "Save changes" : "Add" }));
     if (editing) b.append(el("button", { type: "button", textContent: "Cancel", onclick: () => { editing = null; drawForm(); } }));
     f.replaceChildren(...out, b);
     lock();
@@ -197,14 +207,14 @@
     const name = (v.name || "").trim();
     if (!name) throw new Problem("Give it a name.");
     if (tab === "dates" || tab === "holidays") {
-      if (tab === "dates") x.cat = v.cat;
+      if (tab === "dates") x.cat = lastCat = v.cat;
       x.name = name;
-      if (v.when === "month") {
+      if (v.monthOnly) {
         if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(v.month)) throw new Problem("Type the month like 2027-06.");
         x.start = v.month;
       } else {
         x.start = v.day + (v.time ? "T" + v.time : "");
-        if (v.when === "many") {
+        if (v.end) {
           if (v.end <= v.day) throw new Problem("The last day must be after the first day.");
           x.end = v.end;
         }
@@ -300,6 +310,7 @@
     const k = $("key").value.trim(); $("key").value = "";
     connect(k, $("remember").checked ? localStorage : sessionStorage);
   };
+  // Show the main form only once connected; keep the list visible either way
   $("disconnect").onclick = () => {
     for (const s of [localStorage, sessionStorage]) try { s.removeItem(KEY); } catch (e) { /* ignore */ }
     key = ""; editing = null; say("Disconnected. The key is no longer on this laptop."); draw();
